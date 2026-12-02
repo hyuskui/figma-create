@@ -537,6 +537,19 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
   page.selection = [main];
   const mainDark = await w.send({ type: "mode", to: "dark", scope: "selection" });
   check(darkIds.has(main.fills[0].boundVariables.color.id) && darkIds.has(mainKid.fills[0].boundVariables.color.id), `a selected main component wasn't switched: ${mainDark.result.summary}`);
+  // Two-color text in a font this machine doesn't have: its fills can't change, its stroke still does.
+  const odd = new w.Text("Odd font", [
+    { start: 0, end: 3, fills: [solid(L.foreground)], font: { family: "Comic Neue", style: "Regular" } },
+    { start: 3, end: 6, fills: [solid(L.primary)], font: { family: "Comic Neue", style: "Bold" } }]);
+  odd.strokes = [solid(L.border)];
+  page.appendChild(odd);
+  page.selection = [odd];
+  const oddDark = await w.send({ type: "mode", to: "dark", scope: "selection" });
+  check(oddDark.type === "mode-done" && oddDark.result.failed === 2 && /Odd font/.test(oddDark.result.summary), `missing font: ${JSON.stringify(oddDark.result)}`);
+  check(darkIds.has(odd.strokes[0].boundVariables.color.id), "a text layer with a missing font didn't switch its stroke");
+  check(oddDark.result.paints === 1 && lightIds.has(odd._segs[0].fills[0].boundVariables.color.id), `missing font: ${oddDark.result.paints} paints counted, want only the stroke`);
+  await w.send({ type: "mode", to: "dark", scope: "selection" });
+
   page.selection = [];
   const already = await w.send({ type: "mode", to: "dark", scope: "page" });
   check(already.result.paints === 0, `switching a dark page to dark rebound ${already.result.paints} paints`);

@@ -18,8 +18,9 @@ offers to add hyuskui's collections first; see [Other files](#other-files).
   "Theme").
 - **Chart color**: Default, the base color, or an accent, for `chart/1` to `chart/5`.
 - **Radius**: None (0), Small (7.2px), Default (10px), Medium (14px) or Large (16px).
-- **Font**: /create's fonts. A font Figma can't load is marked "(not installed)", and Apply falls
-  back (Geist, then Inter; Geist Mono for mono) and says so.
+- **Font**: /create's fonts that Figma can load here (`figma.listAvailableFontsAsync`). If saved or
+  imported settings name one it can't, it shows as "(not installed)", and Apply falls back (Geist,
+  then Inter; Geist Mono for mono) and says so.
 - **Apply**, with a progress bar and a result line saying what changed.
 - **Mode**: Light or Dark for the selection or the current page; see [Light and dark](#light-and-dark).
 - **Settings**: **Export** copies the settings as JSON, **Copy /create link** copies

@@ -91,8 +91,16 @@ async function rebindNode(node, ctx) {
       for (const seg of node.getStyledTextSegments(["fills"])) {
         const mapped = mapPaints(seg.fills, ctx);
         if (!mapped) continue;
-        await loadRangeFonts(node, seg.start, seg.end, ctx);
-        node.setRangeFills(seg.start, seg.end, mapped);
+        // A font missing from this machine can't load; try the fills anyway, and only a failing
+        // setRangeFills counts against the layer (its strokes and effects still switch).
+        try { await loadRangeFonts(node, seg.start, seg.end, ctx); } catch (e) { /* setRangeFills decides */ }
+        try { node.setRangeFills(seg.start, seg.end, mapped); }
+        catch (e) {
+          ctx.paints -= mapped.filter((p, i) => p !== seg.fills[i]).length;
+          ctx.failed++;
+          if (!ctx.firstError) ctx.firstError = `${node.name}: ${e.message}`;
+          continue;
+        }
         touched = true;
       }
       continue;

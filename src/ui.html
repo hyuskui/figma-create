@@ -208,7 +208,8 @@ function render() {
   $("radiusValue").textContent = `${data.radii.find((o) => o.value === config.radius).px}px`;
 
   const f = $("font");
-  f.innerHTML = fonts.map((o) => `<option value="${o.value}">${o.label}${o.available ? "" : " (not installed)"}</option>`).join("");
+  // Only fonts Figma can load are offered; a saved or imported one that isn't stays shown, with the note below.
+  f.innerHTML = fonts.filter((o) => o.available || o.value === config.font).map((o) => `<option value="${o.value}"${o.available ? "" : " disabled"}>${o.label}${o.available ? "" : " (not installed)"}</option>`).join("");
   f.value = config.font;
   const picked = fonts.find((o) => o.value === config.font);
   const note = $("fontNote");
@@ -263,7 +264,7 @@ $("preset").onchange = (e) => {
 };
 $("shuffle").onclick = () => {
   const any = (list) => list[Math.floor(Math.random() * list.length)];
-  config = { base: any(data.baseColors), theme: any(["base", ...data.accentColors]), chart: any(data.chartColors), radius: any(data.radii).value, font: any(fonts).value };
+  config = { base: any(data.baseColors), theme: any(["base", ...data.accentColors]), chart: any(data.chartColors), radius: any(data.radii).value, font: any(fonts.filter((o) => o.available).length ? fonts.filter((o) => o.available) : fonts).value };
   render();
 };
 $("font").onchange = (e) => set("font", e.target.value);
