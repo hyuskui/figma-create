@@ -127,9 +127,9 @@ installed, on a changed frozen paint, and on any node created or anything remove
 
 ## Publish
 
-Figma assigns the plugin's real id on first publish. `manifest.json` has the placeholder
-`"id": "hyuskui-create"` until then. Publishing needs the desktop app and a Figma account with
-two-factor authentication.
+Published as [hyuskui create](https://www.figma.com/community/plugin/1709817922198842328), id
+`1709817922198842328` in `manifest.json`. Keep that id: new versions go out through the same
+Publish button and update that listing. Publishing needs the desktop app.
 
 1. Build and test (above), and import the manifest if you haven't.
 2. Plugins → Development → Manage plugins in development, then **Publish** next to hyuskui create.
