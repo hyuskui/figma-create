@@ -28,6 +28,11 @@ async function init() {
 }
 
 figma.ui.onmessage = async (msg) => {
+  if (msg.type === "scope") {
+    SCOPE = msg.scope === "page" ? "page" : "selection";
+    post({ type: "selection", ...(await detectMode()) });
+    return;
+  }
   const reply = (m) => post({ ...m, id: msg.id });
   try {
     if (msg.type === "apply") {

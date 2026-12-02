@@ -133,7 +133,8 @@ const progress = (done, total, label) => { post({ type: "progress", done, total,
 /** Writes `config` into the file. Returns a report, or { needsSetup } if this isn't a hyuskui file. */
 async function applyTheme(input, { retype = true } = {}) {
   const config = sanitizeConfig(DATA, input);
-  const total = 6;
+  // Out of 100: the variable steps take a moment, the text-layer scan nearly all of a run.
+  const total = 100;
   await progress(0, total, "Reading variables");
   const file = await readFile();
   const status = fileStatus(file);
@@ -143,7 +144,7 @@ async function applyTheme(input, { retype = true } = {}) {
   const chartKey = config.chart === "base" ? config.base : config.chart;
   let step = 1;
   for (const [colName, mode] of THEME_COLS) {
-    await progress(step++, total, `${colName}`);
+    await progress(2 * step++, total, `${colName}`);
     const c = file.cols[colName];
     const stats = { changed: 0, added: 0, aliases: 0, rawForAlias: 0 };
     const specs = DATA.tokens[config.base][config.theme][mode];
@@ -159,7 +160,7 @@ async function applyTheme(input, { retype = true } = {}) {
   }
 
   // Tints copy their token's colour, alias followed, with the percentage as alpha.
-  await progress(step++, total, "Tints");
+  await progress(2 * step++, total, "Tints");
   for (const [colName] of THEME_COLS) {
     const c = file.cols[colName];
     for (const [name, v] of Object.entries(c.vars)) {
@@ -173,7 +174,7 @@ async function applyTheme(input, { retype = true } = {}) {
     }
   }
 
-  await progress(step++, total, "Radius");
+  await progress(2 * step++, total, "Radius");
   const rc = file.cols[RADIUS_COL];
   const px = (DATA.radii.find((r) => r.value === config.radius) || { px: 10 }).px;
   if (rc) {
@@ -185,12 +186,12 @@ async function applyTheme(input, { retype = true } = {}) {
     }
   } else report.notes.push("no Radius collection");
 
-  await progress(step++, total, "Fonts");
+  await progress(2 * step++, total, "Fonts");
   report.fonts = await applyFonts(file, config);
   const plan = fontPlan(config, await fontList());
   report.layers = retype && plan.text.family
     ? await retypeText(plan.text.family, await fontList(), new Set(["Geist Mono", plan.mono.family].filter(Boolean)),
-      (i, n) => progress(step - 1 + i / n, total, `Text layers: page ${i + 1} of ${n}`))
+      (i, n) => progress(10 + 90 * (i / n), total, `Text layers: page ${i + 1} of ${n}`))
     : { layers: 0, ranges: 0, failed: 0, styled: 0, from: [] };
 
   figma.root.setPluginData(CONFIG_KEY, JSON.stringify(config));

@@ -154,10 +154,13 @@ async function switchMode(to, scope) {
 }
 
 /** Which theme the selection (or page) is bound to: "light", "dark", "mixed" or "none". */
+// What the Mode label describes: the panel's Selection / Current page choice.
+let SCOPE = "selection";
+
 async function detectMode() {
   const index = await themeIndex("dark");
   if (!index) return { mode: "none", scope: "page" };
-  const sel = figma.currentPage.selection;
+  const sel = SCOPE === "selection" ? figma.currentPage.selection : [];
   const roots = sel.length ? sel : figma.currentPage.children;
   let light = 0, dark = 0, seen = 0;
   const count = (id) => { if (index.lightIds.has(id)) light++; else if (index.darkIds.has(id)) dark++; };
