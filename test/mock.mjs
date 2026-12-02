@@ -469,6 +469,37 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
   check(snapshotVars(w) === before, "second apply changed a variable");
   console.log(`[hyuskui file] second apply: ${r2.report.summary}`);
 
+  // Custom colors from the picker: any "#rrggbb" for Base color, Theme and Chart color.
+  {
+    const hexOf = (c) => "#" + [c.r, c.g, c.b].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+    const col = (mode, n) => resolved(w, varsOf(w, `Theme / ${mode}`)[n]).rgba;
+    const S = vm.runInNewContext(settingsSrc + "; ({ sanitizeConfig })");
+    const d = { ...create, fonts: create.fonts };
+    check(S.sanitizeConfig(d, { base: "#6B5B95", theme: "#E11D48", chart: "#10b981" }).base === "#6b5b95", "sanitize drops a custom base");
+    check(S.sanitizeConfig(d, { base: "#zzz", theme: "red" }).base === create.defaultConfig.base, "sanitize kept a bad hex");
+    const custom = { base: "#6b5b95", theme: "#e11d48", chart: "#10b981", radius: "default", font: "inter" };
+    const rc = await w.send({ type: "apply", config: custom });
+    check(rc.type === "applied" && rc.report.config.base === "#6b5b95", `custom apply: ${JSON.stringify(rc).slice(0, 300)}`);
+    check(hexOf(col("Light", "primary")) === "#e11d48" && hexOf(col("Dark", "primary")) === "#e11d48", `custom theme isn't primary: ${hexOf(col("Light", "primary"))}`);
+    check(hexOf(col("Light", "background")) === "#ffffff", `custom base light background ${hexOf(col("Light", "background"))}`);
+    const muted = col("Light", "muted"), darkBg = col("Dark", "background");
+    check(muted.b > muted.g && Math.abs(muted.r - muted.g) < 0.2, `custom base muted isn't a violet-gray: ${hexOf(muted)}`);
+    check(darkBg.r + darkBg.g + darkBg.b < 0.3 && darkBg.b > darkBg.g, `custom base dark background isn't a dark violet-gray: ${hexOf(darkBg)}`);
+    const charts = [1, 2, 3, 4, 5].map((i) => col("Light", `chart/${i}`));
+    check(charts.every((c) => c.g > c.r && c.g > c.b) && new Set(charts.map(hexOf)).size === 5, `custom chart isn't five greens: ${charts.map(hexOf)}`);
+    const tintFg = resolved(w, varsOf(w, "Theme / Light")["tint/primary/5"]).rgba;
+    check(hexOf(tintFg) === "#e11d48" && Math.abs(tintFg.a - 0.05) < 1e-6, `tint/primary/5 doesn't follow the custom primary: ${hexOf(tintFg)} @ ${tintFg.a}`);
+    const again = await w.send({ type: "apply", config: custom });
+    check(again.report.summary.startsWith("Nothing changed"), `second custom apply: ${again.report.summary}`);
+    // A preset base keeps its own tokens; only primary, its text and the ring take the custom theme.
+    const mixed = await w.send({ type: "apply", config: { ...custom, base: "stone", chart: "default" } });
+    check(mixed.type === "applied" && hexOf(col("Light", "primary")) === "#e11d48", "stone + custom theme: primary");
+    check(resolved(w, varsOf(w, "Theme / Light").border).alias?.name === "stone/200", `stone + custom theme: border ${resolved(w, varsOf(w, "Theme / Light").border).alias?.name}`);
+    check(hexOf(col("Light", "primary_foreground")) === "#ffffff", `stone + custom rose: primary text ${hexOf(col("Light", "primary_foreground"))}`);
+    console.log(`[custom colors] base #6b5b95 → muted ${hexOf(muted)}, dark bg ${hexOf(darkBg)}; theme #e11d48 = primary; chart #10b981 → ${charts.map(hexOf).join(" ")}`);
+    await w.send({ type: "apply", config: preset });
+  }
+
   // Every base × theme, with every chart colour and radius along the way.
   let combos = 0, colours = 0;
   const charts = create.chartColors;

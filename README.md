@@ -14,6 +14,13 @@ offers to add hyuskui's collections first; see [Other files](#other-files).
   no named presets, so these are the only two. Changing any control makes it "Custom". **Shuffle**
   picks a random theme, like /create's Shuffle.
 - **Base color**: Neutral, Stone, Zinc, Mauve, Olive, Mist, Taupe, Gray or Slate.
+- **Custom colors**: the rainbow swatch at the end of Base color, Theme and Chart color opens a color
+  picker like Figma's (saturation and brightness, hue, Hex, an eyedropper where Figma allows it,
+  and that row's presets). /create has only presets, so a custom color is built into what a preset
+  would give: a custom **base** becomes an 11-shade gray scale with its hue (Tailwind's lightness
+  steps in OKLCH) mapped onto the tokens the way /create maps Gray and Slate; a custom **theme** is
+  used as `primary` as is, with readable text on it; a custom **chart** color becomes five shades.
+  Custom colors are written raw (not Palette aliases), and a /create link can't carry them.
 - **Theme**: the base color itself, or one of 17 accents for primary and secondary (/create's
   "Theme").
 - **Chart color**: Default, the base color, or an accent, for `chart/1` to `chart/5`.

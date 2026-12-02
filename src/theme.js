@@ -141,14 +141,12 @@ async function applyTheme(input, { retype = true } = {}) {
   if (!status.hyuskui) return { needsSetup: true, status };
 
   const report = { config, themes: {}, tints: { count: 0, changed: 0 }, radius: { changed: 0, unknown: [] }, fonts: {}, notes: [] };
-  const chartKey = config.chart === "base" ? config.base : config.chart;
   let step = 1;
   for (const [colName, mode] of THEME_COLS) {
     await progress(2 * step++, total, `${colName}`);
     const c = file.cols[colName];
     const stats = { changed: 0, added: 0, aliases: 0, rawForAlias: 0 };
-    const specs = DATA.tokens[config.base][config.theme][mode];
-    const chart = DATA.charts[chartKey][mode];
+    const { specs, chart } = themeSpecs(config, mode);
     const entries = [...DATA.tokenNames.map((n) => [n, specs[n]]), ...CHART_VARS.map((n, i) => [n, chart[i]])];
     for (const [name, spec] of entries) {
       const v = variableIn(c, name, "COLOR", stats);

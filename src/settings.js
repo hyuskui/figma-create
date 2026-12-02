@@ -16,13 +16,19 @@ function settingValues(data) {
   };
 }
 
+// Base color, Theme and Chart color also take a custom "#rrggbb" from the panel's color picker.
+const COLOR_KEYS = ["base", "theme", "chart"];
+const HEX_VALUE = /^#[0-9a-f]{6}$/i;
+
 /** Like /create's fromSearch: a value it doesn't offer falls back to the default. */
 function sanitizeConfig(data, input) {
   const allowed = settingValues(data);
   const out = {};
   for (const key of SETTING_KEYS) {
     const v = input ? input[key] : undefined;
-    out[key] = typeof v === "string" && allowed[key].includes(v) ? v : data.defaultConfig[key];
+    out[key] = typeof v === "string" && allowed[key].includes(v) ? v
+      : COLOR_KEYS.includes(key) && typeof v === "string" && HEX_VALUE.test(v) ? v.toLowerCase()
+      : data.defaultConfig[key];
   }
   return out;
 }
