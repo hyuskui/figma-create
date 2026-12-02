@@ -42,11 +42,11 @@
   .swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); padding: 0; cursor: pointer; position: relative; background-clip: padding-box; }
   .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--fg); }
   .seg { display: flex; background: var(--bg2); border-radius: var(--radius); padding: 2px; gap: 2px; }
-  .seg button { flex: 1; height: 26px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; font: inherit; cursor: pointer; }
+  .seg button { flex: 1; height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; font: inherit; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 500; }
   .seg button:disabled { cursor: default; opacity: .5; }
   select, textarea { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
-  select { height: 30px; padding: 0 8px; }
+  select { height: 30px; padding: 0 10px; }
   textarea { height: 92px; padding: 8px; resize: vertical; font: 11px/15px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .row { display: flex; gap: 6px; align-items: center; }
   .row > select { flex: 1; }
@@ -57,7 +57,7 @@
   .btn:disabled { opacity: .5; cursor: default; }
   .note { margin-top: 6px; color: var(--muted); font-size: 11px; }
   .note.warn { color: var(--warn-fg); }
-  .callout { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: 10px; margin-bottom: 4px; }
+  .callout { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: 12px; margin-bottom: 4px; }
   .callout p { margin: 0 0 8px; }
   .progress { height: 3px; background: var(--bg2); border-radius: 2px; overflow: hidden; margin-top: 8px; visibility: hidden; }
   .progress.on { visibility: visible; }
