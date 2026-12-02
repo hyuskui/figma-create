@@ -176,6 +176,25 @@ function presetScale(name) {
 
 const raw = (rgb, a = 1) => [rgb[0], rgb[1], rgb[2], a];
 const luminance = (rgb) => rgb.map(srgbToLinear).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+/** WCAG contrast ratio between two sRGB colors. */
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+/** A token spec as sRGB: a Palette name ("stone/950") or [r, g, b, a]. */
+const specRgb = (spec) => typeof spec === "string" ? hexToRgb("#" + DATA.palette[spec].toString(16).padStart(6, "0")) : spec.slice(0, 3);
+
+/**
+ * A custom theme color as primary: exact in light mode. In dark mode it stays exact while it stands
+ * out from the dark cards (3:1, WCAG's bar for buttons), else the first lighter shade that does,
+ * as /create's presets move to a lighter shade in dark mode.
+ */
+function customPrimary(hex, surface, dark) {
+  const pick = hexToRgb(hex);
+  if (!dark || contrast(pick, surface) >= 3) return pick;
+  const shades = accentScale(hex);
+  for (const s of ["400", "300", "200", "100", "50"]) if (contrast(shades[s], surface) >= 3) return shades[s];
+  return [1, 1, 1];
+}
+/** Text on a primary: dark text on light colors, white on dark ones. */
+const onPrimary = (rgb, darkText) => raw(luminance(rgb) > 0.45 ? darkText : [1, 1, 1]);
 
 /** create.ts's legacyTokens: the token specs for a base scale `b` and accent scale `x` (or null). */
 function legacySpecs(b, x, dark) {
@@ -213,20 +232,20 @@ function themeSpecs(config, mode) {
   } else if (!isCustom(config.base)) {
     // A preset base with a custom theme color: the base's own tokens, with the picked color as primary.
     specs = { ...DATA.tokens[config.base].base[mode] };
-    const pick = hexToRgb(config.theme);
-    const shades = accentScale(config.theme);
     const b = presetScale(config.base);
+    const pick = customPrimary(config.theme, specRgb(specs.card), dark);
     specs.primary = raw(pick);
-    specs.primary_foreground = raw(luminance(pick) > 0.45 ? b["950"] : [1, 1, 1]);
-    specs.ring = raw(shades[dark ? "500" : "400"]);
+    specs.primary_foreground = onPrimary(pick, b["950"]);
+    specs.ring = raw(dark ? pick : accentScale(config.theme)["400"]);
   } else {
     const b = baseScale(config.base);
     const accent = config.theme === "base" ? null : isCustom(config.theme) ? accentScale(config.theme) : presetScale(config.theme);
     specs = legacySpecs(b, accent, dark);
     if (isCustom(config.theme)) {
-      const pick = hexToRgb(config.theme);
+      const pick = customPrimary(config.theme, specRgb(specs.card), dark);
       specs.primary = raw(pick);
-      specs.primary_foreground = raw(luminance(pick) > 0.45 ? b["950"] : [1, 1, 1]);
+      specs.primary_foreground = onPrimary(pick, b["950"]);
+      if (dark) specs.ring = raw(pick);
     }
   }
 

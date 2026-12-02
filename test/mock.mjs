@@ -496,6 +496,14 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
     check(mixed.type === "applied" && hexOf(col("Light", "primary")) === "#e11d48", "stone + custom theme: primary");
     check(resolved(w, varsOf(w, "Theme / Light").border).alias?.name === "stone/200", `stone + custom theme: border ${resolved(w, varsOf(w, "Theme / Light").border).alias?.name}`);
     check(hexOf(col("Light", "primary_foreground")) === "#ffffff", `stone + custom rose: primary text ${hexOf(col("Light", "primary_foreground"))}`);
+    // A near-black theme color stays exact in light mode and moves to a lighter shade in dark mode.
+    await w.send({ type: "apply", config: { base: "#f7dc03", theme: "#14190c", chart: "green", radius: "default", font: "inter" } });
+    const lum = (c) => [c.r, c.g, c.b].map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    check(hexOf(col("Light", "primary")) === "#14190c", `near-black theme isn't exact in light: ${hexOf(col("Light", "primary"))}`);
+    check(ratio(col("Dark", "primary"), col("Dark", "card")) >= 3, `dark primary ${hexOf(col("Dark", "primary"))} on card ${hexOf(col("Dark", "card"))} is under 3:1`);
+    check(ratio(col("Dark", "primary"), col("Dark", "primary_foreground")) >= 4.5, `dark primary text unreadable: ${hexOf(col("Dark", "primary_foreground"))} on ${hexOf(col("Dark", "primary"))}`);
+    console.log(`[custom colors] #14190c theme: light primary ${hexOf(col("Light", "primary"))}, dark primary ${hexOf(col("Dark", "primary"))} on ${hexOf(col("Dark", "card"))}`);
     console.log(`[custom colors] base #6b5b95 → muted ${hexOf(muted)}, dark bg ${hexOf(darkBg)}; theme #e11d48 = primary; chart #10b981 → ${charts.map(hexOf).join(" ")}`);
     await w.send({ type: "apply", config: preset });
   }
