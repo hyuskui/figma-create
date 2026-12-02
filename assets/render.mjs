@@ -1,4 +1,4 @@
-// Renders cover.html and icon.html to the PNGs Figma Community asks for: a 1920 × 960 cover and a
+// Renders cover.html and icon.html to the PNGs Figma Community asks for: a 1920 × 1080 cover and a
 // 128 × 128 icon. Uses headless Chrome; set CHROME to its binary if it isn't in the usual place.
 // Usage: node assets/render.mjs
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const chrome = process.env.CHROME || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
 if (!chrome) throw new Error("No Chrome found; set CHROME=/path/to/chrome");
 
-for (const [name, w, h] of [["cover", 1920, 960], ["icon", 128, 128]]) {
+for (const [name, w, h] of [["cover", 1920, 1080], ["icon", 128, 128]]) {
   const out = join(here, `${name}.png`);
   execFileSync(chrome, [
     "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",

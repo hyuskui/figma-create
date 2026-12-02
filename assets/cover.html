@@ -2,13 +2,13 @@
 <html>
 <head>
 <meta charset="utf-8" />
-<!-- Source of cover.png (1920 × 960, Figma Community's cover size). Rendered by assets/render.mjs. -->
+<!-- Source of cover.png (1920 × 1080, the thumbnail size Figma Community recommends). Rendered by assets/render.mjs. -->
 <style>
-  @font-face { font-family: Inter; font-weight: 400; src: url(../../../apps/www/public/fonts/Inter-400.ttf); }
-  @font-face { font-family: Inter; font-weight: 500; src: url(../../../apps/www/public/fonts/Inter-500.ttf); }
-  @font-face { font-family: Inter; font-weight: 600; src: url(../../../apps/www/public/fonts/Inter-600.ttf); }
+  @font-face { font-family: Inter; font-weight: 400; src: url(../.ui/apps/www/public/fonts/Inter-400.ttf); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(../.ui/apps/www/public/fonts/Inter-500.ttf); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(../.ui/apps/www/public/fonts/Inter-600.ttf); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; width: 1920px; height: 960px; overflow: hidden; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
   body { background: #0a0a0a; color: #fafafa; font-family: Inter, sans-serif; position: relative; }
   .left { position: absolute; left: 144px; top: 0; bottom: 0; width: 760px; display: flex; flex-direction: column; justify-content: center; }
   .mark { display: flex; align-items: center; gap: 20px; font-size: 30px; font-weight: 500; color: #a1a1a1; letter-spacing: -0.01em; }
@@ -19,7 +19,7 @@
   .chip { height: 48px; padding: 0 20px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; font-size: 20px; color: #d4d4d4; }
   .chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 
-  .stage { position: absolute; right: 56px; top: 150px; width: 900px; height: 680px; }
+  .stage { position: absolute; right: 56px; top: 150px; width: 940px; height: 800px; }
   .panel { position: absolute; left: 0; top: 0; width: 400px; background: #171717; border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: 28px; box-shadow: 0 40px 80px rgba(0,0,0,.5); }
   .panel h2 { margin: 0 0 22px; font-size: 22px; font-weight: 600; display: flex; justify-content: space-between; }
   .panel h2 span { font-size: 16px; font-weight: 400; color: #a1a1a1; }
@@ -34,8 +34,8 @@
   .apply { margin-top: 26px; height: 48px; border-radius: 12px; background: #fafafa; color: #0a0a0a; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; }
 
   .card { position: absolute; border-radius: 20px; padding: 32px; width: 460px; }
-  .card.light { left: 440px; top: 0; background: #ffffff; color: #0c0a09; border: 1px solid #e7e5e4; box-shadow: 0 40px 80px rgba(0,0,0,.45); }
-  .card.dark { left: 440px; top: 340px; background: #1c1917; color: #fafaf9; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 80px rgba(0,0,0,.6); }
+  .card.light { left: 480px; top: 470px; background: #ffffff; color: #0c0a09; border: 1px solid #e7e5e4; box-shadow: 0 40px 80px rgba(0,0,0,.45); }
+  .card.dark { left: 480px; top: 0; background: #1c1917; color: #fafaf9; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 80px rgba(0,0,0,.6); }
   .card h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
   .card .sub { margin-top: 6px; font-size: 17px; }
   .light .sub { color: #79716b; } .dark .sub { color: #a6a09b; }
@@ -43,10 +43,22 @@
   .light .input { border: 1px solid #e7e5e4; color: #79716b; } .dark .input { border: 1px solid rgba(255,255,255,.15); color: #a6a09b; }
   .btns { margin-top: 18px; display: flex; gap: 10px; }
   .btn { height: 46px; padding: 0 22px; border-radius: 12px; display: flex; align-items: center; font-size: 17px; font-weight: 500; }
-  .light .btn.p { background: #155dfc; color: #eff6ff; } .light .btn.s { background: #f5f5f4; color: #1c1917; }
-  .dark .btn.p { background: #2b7fff; color: #eff6ff; } .dark .btn.s { background: #292524; color: #fafaf9; }
+  .light .btn.p { background: #e11d48; color: #fff1f2; } .light .btn.s { background: #f5f5f4; color: #1c1917; }
+  .dark .btn.p { background: #e11d48; color: #fff1f2; } .dark .btn.s { background: #292524; color: #fafaf9; }
   .bars { display: flex; align-items: flex-end; gap: 10px; height: 70px; margin-top: 22px; }
   .bars i { flex: 1; border-radius: 6px 6px 2px 2px; }
+  .sw i.custom { background: conic-gradient(#ff4d4d, #ffd84d, #4dff88, #4dd8ff, #6b4dff, #ff4dd8, #ff4d4d); }
+  .sw i.custom.set { position: relative; background: #e11d48; }
+  .sw i.custom.set::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(#ff4d4d, #ffd84d, #4dff88, #4dd8ff, #6b4dff, #ff4dd8, #ff4d4d); box-shadow: 0 0 0 2px #171717; }
+  /* The custom color picker, open from Theme's custom swatch. */
+  .picker { position: absolute; left: 150px; top: 330px; width: 330px; background: #1f1f1f; border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 20px; box-shadow: 0 40px 80px rgba(0,0,0,.6); z-index: 2; }
+  .picker .t { font-size: 17px; font-weight: 600; margin-bottom: 14px; }
+  .sv { position: relative; height: 180px; border-radius: 10px; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, rgba(255,255,255,0)), #ff0040; }
+  .knob { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .hue { position: relative; height: 16px; border-radius: 8px; margin: 16px 0; background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+  .hue .knob { top: 50%; }
+  .hex { display: flex; align-items: center; gap: 12px; font-size: 15px; color: #a1a1a1; }
+  .hex b { flex: 1; height: 38px; border-radius: 9px; background: #2a2a2a; color: #fafafa; font: 500 15px ui-monospace, Menlo, monospace; display: flex; align-items: center; padding: 0 12px; }
 </style>
 </head>
 <body>
@@ -56,11 +68,12 @@
       hyuskui
     </div>
     <h1>hyuskui create</h1>
-    <p>Re-theme the hyuskui design file. Pick a base color, theme, radius and font, press Apply, and every component follows.</p>
+    <p>Re-theme the hyuskui design file. Pick a base color, theme, radius and font, or any color with the picker, press Apply, and every component follows.</p>
     <div class="chips">
       <span class="chip"><i style="background:#79716b"></i>9 base colors</span>
       <span class="chip"><i style="background:#2b7fff"></i>17 themes</span>
       <span class="chip"><i style="background:#fafafa"></i>Light / Dark</span>
+      <span class="chip"><i style="background:conic-gradient(#ff4d4d,#ffd84d,#4dff88,#4dd8ff,#6b4dff,#ff4dd8,#ff4d4d)"></i>Any custom color</span>
       <span class="chip">Same as ui.hyuskui.com/create</span>
     </div>
   </div>
@@ -80,17 +93,23 @@
         <i style="height:95%;background:#1447e6"></i><i style="height:70%;background:#193cb8"></i><i style="height:52%;background:#8ec5ff"></i>
       </div>
     </div>
+    <div class="picker">
+      <div class="t">Custom theme color</div>
+      <div class="sv"><i class="knob" style="left:88%;top:12%;background:#e11d48"></i></div>
+      <div class="hue"><i class="knob" style="left:96%;background:#ff0040"></i></div>
+      <div class="hex">Hex <b>E11D48</b></div>
+    </div>
     <div class="panel">
       <h2>hyuskui create <span>hyuskui file</span></h2>
       <div class="lbl">Base color <span>Stone</span></div>
       <div class="sw">
         <i style="background:#737373"></i><i class="on" style="background:#79716b"></i><i style="background:#71717b"></i><i style="background:#79697b"></i>
-        <i style="background:#7c7c67"></i><i style="background:#67787c"></i><i style="background:#7c6d67"></i><i style="background:#6a7282"></i><i style="background:#62748e"></i>
+        <i style="background:#7c7c67"></i><i style="background:#67787c"></i><i style="background:#7c6d67"></i><i style="background:#6a7282"></i><i class="custom"></i>
       </div>
-      <div class="lbl">Theme <span>Blue</span></div>
+      <div class="lbl">Theme <span>Custom #E11D48</span></div>
       <div class="sw">
-        <i style="background:#1c1917"></i><i style="background:#fe9a00"></i><i class="on" style="background:#2b7fff"></i><i style="background:#00b8db"></i><i style="background:#00bc7d"></i>
-        <i style="background:#e12afb"></i><i style="background:#00c950"></i><i style="background:#615fff"></i><i style="background:#7ccf00"></i>
+        <i style="background:#1c1917"></i><i style="background:#fe9a00"></i><i style="background:#2b7fff"></i><i style="background:#00b8db"></i><i style="background:#00bc7d"></i>
+        <i style="background:#e12afb"></i><i style="background:#00c950"></i><i style="background:#615fff"></i><i class="custom set on"></i>
       </div>
       <div class="lbl">Radius <span>14px</span></div>
       <div class="seg"><b>None</b><b>Small</b><b>Default</b><b class="on">Medium</b><b>Large</b></div>
