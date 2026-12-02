@@ -60,7 +60,7 @@
   .note.warn { color: var(--warn-fg); }
   .callout { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: 12px; margin-bottom: 4px; }
   .callout p { margin: 0 0 8px; }
-  .progress { height: 3px; background: var(--bg2); border-radius: 2px; overflow: hidden; margin-top: 8px; visibility: hidden; }
+  .progress { height: 6px; background: var(--bg2); border-radius: 2px; overflow: hidden; margin-top: 8px; visibility: hidden; }
   .progress.on { visibility: visible; }
   .progress i { display: block; height: 100%; width: 0; background: var(--fg); transition: width .15s; }
   .result { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 15px; min-height: 15px; word-wrap: break-word; }
@@ -340,6 +340,7 @@ function setBusy(on) {
   busy = on;
   for (const id of ["apply", "setupBtn"]) $(id).disabled = on || (id === "apply" && $("filePill").classList.contains("bad"));
   $("progress").classList.toggle("on", on);
+  $("apply").textContent = on ? "Applying…" : "Apply";
   if (on) $("progress").firstElementChild.style.width = "0";
 }
 

@@ -244,6 +244,9 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
     mkStyle("text", "Geist", "Regular");
     mkStyle("mono", "Geist Mono", "Regular");
     mkStyle("heading", "Geist", "SemiBold");
+    // The real file groups its styles: text/… and mono/… belong to "text" and "mono".
+    mkStyle("text/large", "Geist", "Medium");
+    mkStyle("mono/code", "Geist Mono", "Regular");
   } else {
     // Some other file: its own collection and style, which must stay as they are.
     const brand = mkCol("Brand");
@@ -315,7 +318,7 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
     closePlugin: () => {},
   };
 
-  vm.runInNewContext(code, { figma, __html__: uiHtml, console, structuredClone });
+  vm.runInNewContext(code, { figma, __html__: uiHtml, console, structuredClone, setTimeout });
 
   let reqId = 1000;
   const waitFor = (test, what) => new Promise((resolve, reject) => {
@@ -429,6 +432,9 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
   check(styleNamed(w, "text").fontName.family === "Inter" && styleNamed(w, "text").fontName.style === "Regular", `text style ${JSON.stringify(styleNamed(w, "text").fontName)}`);
   check(styleNamed(w, "mono").fontName.family === "Geist Mono", "mono style changed for a sans font");
   check(styleNamed(w, "heading").fontName.family === "Geist", "an unrelated text style changed");
+  check(styleNamed(w, "text/large").fontName.family === "Inter" && styleNamed(w, "text/large").fontName.style === "Medium", `grouped text style ${JSON.stringify(styleNamed(w, "text/large").fontName)}`);
+  check(styleNamed(w, "mono/code").fontName.family === "Geist Mono", "grouped mono style changed for a sans font");
+  check(!/undefined/.test(r1.report.summary), `summary says undefined: ${r1.report.summary}`);
   check(w.counters.createVariable === 0 && w.counters.createCollection === 0 && w.counters.createStyle === 0, `apply created things in a complete file: ${JSON.stringify(w.counters)}`);
   check(w.collections.map((c) => `${c.name}:${c.variableIds.length}`).join("|") === varCount, "variable counts changed");
   check(valueOf(w, varsOf(w, "Spacing")["spacing/4"]) === 16, "Spacing was touched");

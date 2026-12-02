@@ -46,12 +46,12 @@ async function retypeText(to, list, monoFamilies, onPage) {
   // A mono body font (JetBrains Mono) is only on layers because Apply put it there, so it may go
   // back; Geist Mono and the mono style's family never move.
   const from = new Set([BASE_FAMILY, previous].filter((f) => f !== to && !monoFamilies.has(f)));
-  const out = { layers: 0, ranges: 0, failed: 0, styled: 0, firstError: null, from: [...from] };
+  const out = { layers: 0, ranges: 0, failed: 0, styled: 0, firstError: null, from: [...from], to };
   if (!from.size || !list[to]) return out;
 
   const pages = figma.root.children.filter((p) => p.type === "PAGE");
   for (const [i, page] of pages.entries()) {
-    if (onPage) onPage(i, pages.length);
+    if (onPage) await onPage(i, pages.length);
     await page.loadAsync();
     const jobs = [];
     for (const node of page.findAllWithCriteria({ types: ["TEXT"] })) {

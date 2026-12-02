@@ -133,13 +133,14 @@ async function readFile() {
     file.cols[name] = { col, vars, mode: col.modes[0].modeId };
   }
   const styles = await figma.getLocalTextStylesAsync();
-  for (const key of ["text", "mono"]) file.styles[key] = styles.find((s) => s.name.trim().toLowerCase() === key) || null;
+  // A style group counts too: "text/sm", "text/base"… are all "text".
+  for (const key of ["text", "mono"]) file.styles[key] = styles.filter((s) => { const n = s.name.trim().toLowerCase(); return n === key || n.startsWith(key + "/"); });
   return file;
 }
 
 function fileStatus(file) {
   const missing = [PALETTE_COL, LIGHT_COL, DARK_COL, RADIUS_COL].filter((n) => !file.cols[n]);
-  const styles = ["text", "mono"].filter((k) => !file.styles[k]);
+  const styles = ["text", "mono"].filter((k) => !file.styles[k].length);
   return { hyuskui: !!(file.cols[LIGHT_COL] && file.cols[DARK_COL]), missing, styles };
 }
 
@@ -217,13 +218,14 @@ function variableIn(c, name, type, stats) {
 }
 
 const post = (msg) => figma.ui.postMessage(msg);
-const progress = (done, total, label) => post({ type: "progress", done, total, label });
+// Figma shows nothing from the panel until the plugin yields, so each step gives it a frame.
+const progress = (done, total, label) => { post({ type: "progress", done, total, label }); return new Promise((r) => setTimeout(r, 16)); };
 
 /** Writes `config` into the file. Returns a report, or { needsSetup } if this isn't a hyuskui file. */
 async function applyTheme(input, { retype = true } = {}) {
   const config = sanitizeConfig(DATA, input);
   const total = 6;
-  progress(0, total, "Reading variables");
+  await progress(0, total, "Reading variables");
   const file = await readFile();
   const status = fileStatus(file);
   if (!status.hyuskui) return { needsSetup: true, status };
@@ -232,7 +234,7 @@ async function applyTheme(input, { retype = true } = {}) {
   const chartKey = config.chart === "base" ? config.base : config.chart;
   let step = 1;
   for (const [colName, mode] of THEME_COLS) {
-    progress(step++, total, `${colName}`);
+    await progress(step++, total, `${colName}`);
     const c = file.cols[colName];
     const stats = { changed: 0, added: 0, aliases: 0, rawForAlias: 0 };
     const specs = DATA.tokens[config.base][config.theme][mode];
@@ -248,7 +250,7 @@ async function applyTheme(input, { retype = true } = {}) {
   }
 
   // Tints copy their token's colour, alias followed, with the percentage as alpha.
-  progress(step++, total, "Tints");
+  await progress(step++, total, "Tints");
   for (const [colName] of THEME_COLS) {
     const c = file.cols[colName];
     for (const [name, v] of Object.entries(c.vars)) {
@@ -262,7 +264,7 @@ async function applyTheme(input, { retype = true } = {}) {
     }
   }
 
-  progress(step++, total, "Radius");
+  await progress(step++, total, "Radius");
   const rc = file.cols[RADIUS_COL];
   const px = (DATA.radii.find((r) => r.value === config.radius) || { px: 10 }).px;
   if (rc) {
@@ -274,7 +276,7 @@ async function applyTheme(input, { retype = true } = {}) {
     }
   } else report.notes.push("no Radius collection");
 
-  progress(step++, total, "Fonts");
+  await progress(step++, total, "Fonts");
   report.fonts = await applyFonts(file, config);
   const plan = fontPlan(config, await fontList());
   report.layers = retype && plan.text.family
@@ -283,7 +285,7 @@ async function applyTheme(input, { retype = true } = {}) {
     : { layers: 0, ranges: 0, failed: 0, styled: 0, from: [] };
 
   figma.root.setPluginData(CONFIG_KEY, JSON.stringify(config));
-  progress(total, total, "Done");
+  await progress(total, total, "Done");
   report.summary = summarize(report);
   return report;
 }
@@ -293,19 +295,21 @@ async function applyFonts(file, config) {
   const plan = fontPlan(config, list);
   const out = {};
   for (const key of ["text", "mono"]) {
-    const style = file.styles[key];
+    const group = file.styles[key];
     const p = plan[key];
-    if (!style) { out[key] = { missing: true }; continue; }
-    if (!p.family) { out[key] = { family: style.fontName.family, unavailable: p.want, changed: false }; continue; }
+    if (!group.length) { out[key] = { missing: true }; continue; }
+    if (!p.family) { out[key] = { family: group[0].fontName.family, unavailable: p.want, changed: false }; continue; }
     const styles = list[p.family];
-    const keep = style.fontName.style;
-    const fontStyle = styles.includes(keep) ? keep : styles.includes("Regular") ? "Regular" : styles[0];
-    const changed = style.fontName.family !== p.family || style.fontName.style !== fontStyle;
-    if (changed) {
+    let changed = 0;
+    for (const style of group) {
+      // Each style keeps its own weight, or the nearest the new family has.
+      const fontStyle = nearestStyle(style.fontName.style, styles);
+      if (style.fontName.family === p.family && style.fontName.style === fontStyle) continue;
       await figma.loadFontAsync({ family: p.family, style: fontStyle });
       style.fontName = { family: p.family, style: fontStyle };
+      changed++;
     }
-    out[key] = { family: p.family, style: fontStyle, changed, fallback: p.fallback ? p.want : null };
+    out[key] = { family: p.family, styles: group.length, changed: changed > 0, count: changed, fallback: p.fallback ? p.want : null };
   }
   return out;
 }
@@ -323,10 +327,10 @@ function summarize(r) {
     const f = r.fonts[key];
     if (f.missing) parts.push(`no "${key}" text style`);
     else if (f.unavailable) parts.push(`"${key}": ${f.unavailable} isn't available, kept ${f.family}`);
-    else parts.push(`"${key}" ${f.changed ? "→" : "stays"} ${f.family}${f.fallback ? ` (${f.fallback} isn't available)` : ""}`);
+    else parts.push(`"${key}"${f.styles > 1 ? ` (${f.styles} styles)` : ""} ${f.changed ? "→" : "stays"} ${f.family}${f.fallback ? ` (${f.fallback} isn't available)` : ""}`);
   }
   const l = r.layers;
-  if (l.layers || l.failed) parts.push(`text layers: ${l.layers} → ${r.fonts.text.family}${l.failed ? ` (${l.failed} failed: ${l.firstError})` : ""}`);
+  if (l.layers || l.failed) parts.push(`text layers: ${l.layers} → ${l.to || r.fonts.text.family}${l.failed ? ` (${l.failed} failed: ${l.firstError})` : ""}`);
   if (r.radius.unknown.length) parts.push(`left unknown radius ${r.radius.unknown.join(", ")}`);
   parts.push(...r.notes);
   const changed = Object.values(r.themes).reduce((n, s) => n + s.changed + s.added, 0) + r.tints.changed + r.radius.changed +
@@ -359,7 +363,7 @@ async function setupFile(input) {
   }
   const list = await fontList();
   for (const [key, families] of [["text", ["Geist", "Inter"]], ["mono", ["Geist Mono", "Roboto Mono", "Inter"]]]) {
-    if (file.styles[key]) continue;
+    if (file.styles[key].length) continue;
     const family = families.find((f) => list[f] && list[f].includes("Regular"));
     if (!family) continue;
     await figma.loadFontAsync({ family, style: "Regular" });
@@ -430,12 +434,12 @@ async function retypeText(to, list, monoFamilies, onPage) {
   // A mono body font (JetBrains Mono) is only on layers because Apply put it there, so it may go
   // back; Geist Mono and the mono style's family never move.
   const from = new Set([BASE_FAMILY, previous].filter((f) => f !== to && !monoFamilies.has(f)));
-  const out = { layers: 0, ranges: 0, failed: 0, styled: 0, firstError: null, from: [...from] };
+  const out = { layers: 0, ranges: 0, failed: 0, styled: 0, firstError: null, from: [...from], to };
   if (!from.size || !list[to]) return out;
 
   const pages = figma.root.children.filter((p) => p.type === "PAGE");
   for (const [i, page] of pages.entries()) {
-    if (onPage) onPage(i, pages.length);
+    if (onPage) await onPage(i, pages.length);
     await page.loadAsync();
     const jobs = [];
     for (const node of page.findAllWithCriteria({ types: ["TEXT"] })) {
