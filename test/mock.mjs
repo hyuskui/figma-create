@@ -220,7 +220,6 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
   }
   for (const p of pages) doc.appendChild(p);
   const zoomed = [];
-  const sizes = [];
 
   // A hyuskui file as figma-sync leaves it.
   const LIGHT = { background: 0xffffff, foreground: 0x000000, card: 0xffffff, card_foreground: 0x000000, muted: 0xf5f5f5, muted_foreground: 0x737373,
@@ -276,10 +275,9 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
     mixed: MIXED,
     root: doc,
     currentPage: pages[0],
-    showUI(html, opts) { if (html !== uiHtml) fail("showUI without __html__"); if (!opts || opts.width !== 224) fail(`showUI width ${opts && opts.width}`); },
+    showUI(html, opts) { if (html !== uiHtml) fail("showUI without __html__"); if (!opts || opts.width !== 320) fail(`showUI width ${opts && opts.width}`); },
     ui: {
       onmessage: null,
-      resize(w, h) { if (!(w > 0 && h > 0)) fail(`ui.resize(${w}, ${h})`); sizes.push([w, h]); },
       postMessage(m) {
         const copy = structuredClone(m); // throws, as Figma does, on what can't be cloned
         posts.push(copy);
@@ -346,7 +344,7 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
     figma.ui.onmessage({ ...msg, id });
     return waitFor((m) => m.id === id, `a reply to ${msg.type}`);
   };
-  return { figma, vars, collections, styles, counters, counts0, posts, send, waitFor, Node, Text, pages, doc, LEGACY, MIXED, loaded, zoomed, sizes, notice: () => notice };
+  return { figma, vars, collections, styles, counters, counts0, posts, send, waitFor, Node, Text, pages, doc, LEGACY, MIXED, loaded, zoomed, notice: () => notice };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -434,13 +432,6 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
   check(init.status.hyuskui && !init.status.missing.length, `init status ${JSON.stringify(init.status)}`);
   check(init.fonts.every((f) => f.available === !["Outfit"].includes(f.family)), `font availability ${JSON.stringify(init.fonts.map((f) => [f.family, f.available]))}`);
   check(init.saved === null, "fresh file has saved settings");
-  // Like /create, the panel opens on the preview: the Create page, zoomed to, in light mode.
-  check(w.figma.currentPage.name === "Create" && w.zoomed.length === 1, `init didn't open the Create page: on "${w.figma.currentPage.name}", ${w.zoomed.length} zooms`);
-  check(init.dark === false, `init dark: ${init.dark}`);
-  // The panel widens while a picker's list or Get Code is open.
-  w.figma.ui.onmessage({ type: "resize", width: 440, height: 600 });
-  check(w.sizes.at(-1)?.join() === "440,600", `resize: ${JSON.stringify(w.sizes)}`);
-  await w.figma.setCurrentPageAsync(w.doc.children[0]);
 
   const varCount = w.collections.map((c) => `${c.name}:${c.variableIds.length}`).join("|");
   const preset = { base: "stone", theme: "blue", chart: "emerald", radius: "large", font: "inter" };
@@ -465,8 +456,7 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
   check(resolved(w, varsOf(w, "Theme / Light").border).alias?.name.startsWith("stone/"), `stone border aliases ${resolved(w, varsOf(w, "Theme / Light").border).alias?.name}`);
   check(valueOf(w, varsOf(w, "Theme / Dark").border).type !== "VARIABLE_ALIAS", "translucent dark border was aliased");
   check(w.figma.currentPage.name === "Create" && w.zoomed.at(-1)?.name === "Create / Dashboard", `apply didn't open the Create page: on "${w.figma.currentPage.name}", zoomed to ${w.zoomed.map((z) => z.name)}`);
-  // A pick applies at once, as on /create, so Apply doesn't notify each time.
-  check(w.notice() === "", `apply notified: ${w.notice()}`);
+  check(w.notice().includes("Create page"), `apply notice: ${w.notice()}`);
   await w.figma.setCurrentPageAsync(w.doc.children[0]);
   console.log(`[hyuskui file] stone/blue/emerald/large/inter: ${n} colours match create.ts; ${r1.report.summary}`);
 
