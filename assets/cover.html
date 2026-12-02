@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source of cover.png (1920 × 960, Figma Community's cover size). Rendered by assets/render.mjs. -->
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(../../../apps/www/public/fonts/Inter-400.ttf); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(../../../apps/www/public/fonts/Inter-500.ttf); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(../../../apps/www/public/fonts/Inter-600.ttf); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 960px; overflow: hidden; }
+  body { background: #0a0a0a; color: #fafafa; font-family: Inter, sans-serif; position: relative; }
+  .left { position: absolute; left: 144px; top: 0; bottom: 0; width: 760px; display: flex; flex-direction: column; justify-content: center; }
+  .mark { display: flex; align-items: center; gap: 20px; font-size: 30px; font-weight: 500; color: #a1a1a1; letter-spacing: -0.01em; }
+  .mark svg { width: 44px; height: 44px; }
+  h1 { margin: 40px 0 0; font-size: 104px; line-height: 1; font-weight: 600; letter-spacing: -0.045em; }
+  p { margin: 32px 0 0; font-size: 34px; line-height: 1.35; color: #a1a1a1; letter-spacing: -0.01em; max-width: 680px; }
+  .chips { margin-top: 48px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .chip { height: 48px; padding: 0 20px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; font-size: 20px; color: #d4d4d4; }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+
+  .stage { position: absolute; right: 56px; top: 150px; width: 900px; height: 680px; }
+  .panel { position: absolute; left: 0; top: 0; width: 400px; background: #171717; border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: 28px; box-shadow: 0 40px 80px rgba(0,0,0,.5); }
+  .panel h2 { margin: 0 0 22px; font-size: 22px; font-weight: 600; display: flex; justify-content: space-between; }
+  .panel h2 span { font-size: 16px; font-weight: 400; color: #a1a1a1; }
+  .lbl { font-size: 16px; font-weight: 500; margin: 20px 0 10px; display: flex; justify-content: space-between; }
+  .lbl span { color: #a1a1a1; font-weight: 400; }
+  .sw { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw i { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); }
+  .sw i.on { box-shadow: 0 0 0 3px #171717, 0 0 0 5px #fafafa; }
+  .seg { display: flex; background: #262626; border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg b { flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 400; color: #a1a1a1; border-radius: 8px; }
+  .seg b.on { background: #0a0a0a; color: #fafafa; font-weight: 500; }
+  .apply { margin-top: 26px; height: 48px; border-radius: 12px; background: #fafafa; color: #0a0a0a; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; }
+
+  .card { position: absolute; border-radius: 20px; padding: 32px; width: 460px; }
+  .card.light { left: 440px; top: 0; background: #ffffff; color: #0c0a09; border: 1px solid #e7e5e4; box-shadow: 0 40px 80px rgba(0,0,0,.45); }
+  .card.dark { left: 440px; top: 340px; background: #1c1917; color: #fafaf9; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 80px rgba(0,0,0,.6); }
+  .card h3 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .card .sub { margin-top: 6px; font-size: 17px; }
+  .light .sub { color: #79716b; } .dark .sub { color: #a6a09b; }
+  .input { margin-top: 22px; height: 46px; border-radius: 12px; padding: 0 16px; display: flex; align-items: center; font-size: 17px; }
+  .light .input { border: 1px solid #e7e5e4; color: #79716b; } .dark .input { border: 1px solid rgba(255,255,255,.15); color: #a6a09b; }
+  .btns { margin-top: 18px; display: flex; gap: 10px; }
+  .btn { height: 46px; padding: 0 22px; border-radius: 12px; display: flex; align-items: center; font-size: 17px; font-weight: 500; }
+  .light .btn.p { background: #155dfc; color: #eff6ff; } .light .btn.s { background: #f5f5f4; color: #1c1917; }
+  .dark .btn.p { background: #2b7fff; color: #eff6ff; } .dark .btn.s { background: #292524; color: #fafaf9; }
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 70px; margin-top: 22px; }
+  .bars i { flex: 1; border-radius: 6px 6px 2px 2px; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="mark">
+      <svg viewBox="136 136 982 982"><path fill="#fafafa" d="M627 148 L700 432 L702 563 L815 563 L1086 637 L787 717 L890 882 L719 781 L627 1105 L536 781 L361 882 L463 719 L166 637 L452 555 L354 388 L535 497 Z"/></svg>
+      hyuskui
+    </div>
+    <h1>hyuskui create</h1>
+    <p>Re-theme the hyuskui design file. Pick a base color, theme, radius and font, press Apply, and every component follows.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#79716b"></i>9 base colors</span>
+      <span class="chip"><i style="background:#2b7fff"></i>17 themes</span>
+      <span class="chip"><i style="background:#fafafa"></i>Light / Dark</span>
+      <span class="chip">Same as ui.hyuskui.com/create</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="card light">
+      <h3>Create an account</h3>
+      <div class="sub">Enter your email below to get started.</div>
+      <div class="input">m@example.com</div>
+      <div class="btns"><span class="btn p">Sign up</span><span class="btn s">Cancel</span></div>
+    </div>
+    <div class="card dark">
+      <h3>Revenue</h3>
+      <div class="sub">January to June</div>
+      <div class="bars">
+        <i style="height:45%;background:#bedbff"></i><i style="height:80%;background:#2b7fff"></i><i style="height:60%;background:#155dfc"></i>
+        <i style="height:95%;background:#1447e6"></i><i style="height:70%;background:#193cb8"></i><i style="height:52%;background:#8ec5ff"></i>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>hyuskui create <span>hyuskui file</span></h2>
+      <div class="lbl">Base color <span>Stone</span></div>
+      <div class="sw">
+        <i style="background:#737373"></i><i class="on" style="background:#79716b"></i><i style="background:#71717b"></i><i style="background:#79697b"></i>
+        <i style="background:#7c7c67"></i><i style="background:#67787c"></i><i style="background:#7c6d67"></i><i style="background:#6a7282"></i><i style="background:#62748e"></i>
+      </div>
+      <div class="lbl">Theme <span>Blue</span></div>
+      <div class="sw">
+        <i style="background:#1c1917"></i><i style="background:#fe9a00"></i><i class="on" style="background:#2b7fff"></i><i style="background:#00b8db"></i><i style="background:#00bc7d"></i>
+        <i style="background:#e12afb"></i><i style="background:#00c950"></i><i style="background:#615fff"></i><i style="background:#7ccf00"></i>
+      </div>
+      <div class="lbl">Radius <span>14px</span></div>
+      <div class="seg"><b>None</b><b>Small</b><b>Default</b><b class="on">Medium</b><b>Large</b></div>
+      <div class="lbl">Mode</div>
+      <div class="seg"><b>Light</b><b class="on">Dark</b></div>
+      <div class="apply">Apply</div>
+    </div>
+  </div>
+</body>
+</html>

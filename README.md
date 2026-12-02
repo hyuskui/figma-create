@@ -1,0 +1,148 @@
+# hyuskui create (Figma plugin)
+
+Re-themes the hyuskui design file, as [ui.hyuskui.com/create](https://ui.hyuskui.com/create) themes
+the code. Pick a base color, theme, chart color, radius and font, press **Apply**, and the file's
+variables change, so every component bound to them follows. It's the hyuskui counterpart of the
+"shadcn/ui create" plugin.
+
+**It works on the hyuskui design file**, the one `tools/figma-sync` draws. In another file it
+offers to add hyuskui's collections first; see [Other files](#other-files).
+
+## The panel
+
+- **Preset**: Default (/create's default), or the settings last applied to this file. /create has
+  no named presets, so these are the only two. Changing any control makes it "Custom". **Shuffle**
+  picks a random theme, like /create's Shuffle.
+- **Base color**: Neutral, Stone, Zinc, Mauve, Olive, Mist, Taupe, Gray or Slate.
+- **Theme**: the base color itself, or one of 17 accents for primary and secondary (/create's
+  "Theme").
+- **Chart color**: Default, the base color, or an accent, for `chart/1` to `chart/5`.
+- **Radius**: None (0), Small (7.2px), Default (10px), Medium (14px) or Large (16px).
+- **Font**: /create's fonts. A font Figma can't load is marked "(not installed)", and Apply falls
+  back (Geist, then Inter; Geist Mono for mono) and says so.
+- **Apply**, with a progress bar and a result line saying what changed.
+- **Mode**: Light or Dark for the selection or the current page; see [Light and dark](#light-and-dark).
+- **Settings**: **Export** copies the settings as JSON, **Copy /create link** copies
+  `https://ui.hyuskui.com/create?base=…`, and **Import** takes either one (or a link copied from
+  /create, or just its `?base=…&theme=…` query). Values /create doesn't offer fall back to the
+  default, as they do on /create, and the result line names them.
+
+/create has no icon library choice: hyuskui uses Lucide only.
+
+## What Apply writes
+
+The theme comes from /create's own code. `build.mjs` imports `apps/www/src/lib/create.ts` and calls
+its `tokens()` and `chart()` for every base color, theme and mode, so the plugin can't drift from
+the site: rebuild after /create changes.
+
+| Variables | Value |
+| --- | --- |
+| `Theme / Light` and `Theme / Dark`: theme.rs's 17 tokens (`background`, `card_foreground`, …) | `tokens(config, dark)`. An opaque color within one 8-bit step of a Tailwind color is an alias to that `Palette` variable, preferring the base's and the accent's own palette (Stone's border is `stone/200`); dark `border` and `input` are translucent and stay raw. A missing token is added. |
+| `chart/1` to `chart/5` in both | `chart(config, dark)`, the same way. |
+| `tint/<token>/<pct>` in both | The token's color (alias followed) with `pct`% as its alpha. A bound paint ignores its own opacity, so the alpha lives in the variable. |
+| `Radius` | theme.rs's scale from the picked radius: `radius-sm` 0.6×, `radius-md` 0.8×, `radius` 1×, `radius-xl` and `radius-card` 1.4×, `radius-2xl` 1.8×, `radius-3xl` 2.2×, `radius-4xl` 2.6×. `radius-full` stays; other names are left alone and listed. |
+| Text styles `text` and `mono` | `text` gets the font, keeping its weight. `mono` stays Geist Mono unless the font is a mono (Geist Mono, JetBrains Mono). |
+
+`Palette`, `Spacing`, `Typography`, `market/*` and `send` aren't part of a /create theme and aren't
+touched. Apply never deletes anything, never adds a variable twice, and a second Apply with the same
+settings changes nothing ("Nothing changed: the file already has this theme"). The settings are kept
+on the document, so the panel opens on them next time.
+
+Two things to know:
+
+- figma-sync draws text with a font set on each layer, not with the `text` style, so changing the
+  font updates the styles (and whatever uses them) but not that text.
+- /create's "Default" chart colors are shadcn's (orange, teal, …), which its preview shows. The
+  file's chart variables start as `chart.rs`'s blue 300 to 800, so applying the default changes them.
+
+## Light and dark
+
+Figma's Starter plan allows one mode per collection, so there is no mode to switch. Instead, **Dark**
+binds every paint in the selection (or the current page) from its `Theme / Light` variable to the
+`Theme / Dark` variable with the same name, and **Light** does the reverse. Name for name, so light
+→ dark → light gives back the same bindings. It covers fills, strokes, gradient stops, shadows,
+text with several colors (range by range, loading each range's font) and layers inside instances
+(as overrides).
+
+Main components are skipped on the page, since rebinding one would turn every instance dark; select
+a component to switch it. A Light variable with no Dark twin is kept and named in the result. The
+Mode label shows what the selection is bound to now (light, dark or mixed).
+
+## Other files
+
+If the file has no `Theme / Light` and `Theme / Dark` collections, Apply changes nothing and the
+panel explains that the plugin is built for the hyuskui design file. **Create collections and
+apply** adds whatever is missing (Palette with Tailwind's colors, both themes, Radius, and the `text`
+and `mono` styles) and then applies the theme. It doesn't touch the file's own collections or
+styles. A hyuskui file without `Palette` can add it the same way; until then Apply writes raw
+colors and says so.
+
+## Develop
+
+1. Build: `node tools/figma-create/build.mjs` (Node 22.18 or later: it imports /create's TypeScript
+   directly). It writes `code.js` and `ui.html`; don't edit those, edit `src/`.
+2. Test: `node tools/figma-create/test/mock.mjs`.
+3. In the **Figma desktop app**, open the hyuskui design file and go to Plugins → Development →
+   Import plugin from manifest…, and pick `tools/figma-create/manifest.json`. Run it from
+   Plugins → Development → hyuskui create. After a rebuild, run it again; Figma reloads the files.
+
+- `src/settings.js`: settings, Export and Import. In both `code.js` and `ui.html`.
+- `src/theme.js`: Apply and "Create collections".
+- `src/mode.js`: Light and dark.
+- `src/main.js`: the messages between the panel and the plugin.
+- `src/ui.html`: the panel.
+- `create-loader.mjs`: lets Node import `apps/www/src/lib/create.ts` (resolves its `@/` imports).
+
+The test runs `code.js` against a strict stand-in for the Plugin API. That stand-in throws on sync
+variable and style getters, on a `.` in a variable name, on a font that isn't loaded or isn't
+installed, on a changed frozen paint, and on any node created or anything removed. It checks:
+
+- a preset's every theme color, chart color, tint, radius and text style against `create.ts` itself
+  (not the table in `code.js`), then all 162 base × theme pairs;
+- that a second Apply writes nothing;
+- that a frame with fills, strokes, a gradient, shadows, two-color text, an instance and a main
+  component goes light → dark → light and gets the same bindings back;
+- that what Export writes imports to the same settings, and that its link is the one /create makes
+  and /create reads back;
+- a file that isn't a hyuskui file, without Geist: Apply changes nothing, setup adds the collections
+  and styles and the theme, and a second setup adds nothing.
+
+## Publish
+
+Figma assigns the plugin's real id on first publish. `manifest.json` has the placeholder
+`"id": "hyuskui-create"` until then. Publishing needs the desktop app and a Figma account with
+two-factor authentication.
+
+1. Build and test (above), and import the manifest if you haven't.
+2. Plugins → Development → Manage plugins in development, then **Publish** next to hyuskui create.
+3. Fill in the form with the text below. Upload `assets/icon.png` (128 × 128) as the icon and
+   `assets/cover.png` (1920 × 960) as the cover. Leave "Network access" as "none" (the manifest
+   says the same) and set the support contact.
+   Answer the data security questions: the plugin sends nothing anywhere and stores only its
+   settings on the document.
+4. Submit. Figma assigns the id. If `tools/figma-create/manifest.json` still says
+   `hyuskui-create` afterwards, copy the id from the plugin's page (or Manage plugins in
+   development) into it and commit, so later publishes update the same plugin.
+5. Figma reviews the plugin before it is listed. Later versions go through the same Publish button.
+
+Suggested listing:
+
+- **Name**: hyuskui create
+- **Tagline**: Re-theme the hyuskui design file: base color, theme, radius, font and light/dark.
+- **Description**:
+  > The Figma counterpart of ui.hyuskui.com/create. Pick a base color (Neutral, Stone, Zinc, Mauve,
+  > Olive, Mist, Taupe, Gray, Slate), one of 17 theme accents, chart colors, a radius and a font,
+  > then press Apply. The plugin rewrites the hyuskui design file's variables (aliasing Tailwind
+  > palette colors where the theme uses them), so every component updates at once. The values are
+  > the ones /create gives your code.
+  >
+  > Light / Dark rebinds a selection or page between the Theme / Light and Theme / Dark
+  > collections, so it works on Figma's free plan, which allows one mode per collection.
+  >
+  > Export and Import settings as JSON or as a ui.hyuskui.com/create link. Built for the hyuskui
+  > design file; in another file it offers to add hyuskui's variable collections first. No network
+  > access.
+- **Tags**: design system, theme, variables, tailwind, shadcn, ui kit, dark mode, colors
+
+`assets/cover.html` and `assets/icon.html` are the images' sources; `node
+tools/figma-create/assets/render.mjs` renders them with headless Chrome.
