@@ -3,362 +3,379 @@
 <head>
 <meta charset="utf-8" />
 <style>
+  /* The /create sidebar (apps/www/src/components/creator.tsx), in plain CSS: Tailwind's neutral-900
+     panel, white/10 borders, the same sizes. The panel is the plugin window; a picker's list opens
+     to its right as on /create, and the window widens while it is open. */
   :root {
-    --bg: var(--figma-color-bg, #ffffff);
-    --bg2: var(--figma-color-bg-secondary, #f5f5f5);
-    --bg-hover: var(--figma-color-bg-hover, #f0f0f0);
-    --fg: var(--figma-color-text, #0a0a0a);
-    --muted: var(--figma-color-text-secondary, #737373);
-    --border: var(--figma-color-border, #e5e5e5);
-    --brand: var(--figma-color-bg-inverse, #0a0a0a);
-    --on-brand: var(--figma-color-text-oninverse, #fafafa);
-    --danger: var(--figma-color-text-danger, #e7000b);
-    --warn-bg: var(--figma-color-bg-warning-tertiary, #fffbeb);
-    --warn-fg: var(--figma-color-text-warning, #973c00);
-    --radius: 8px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not(.figma-light) {
-      --bg: var(--figma-color-bg, #1e1e1e); --bg2: var(--figma-color-bg-secondary, #2c2c2c); --bg-hover: var(--figma-color-bg-hover, #383838);
-      --fg: var(--figma-color-text, #fafafa); --muted: var(--figma-color-text-secondary, #a1a1a1); --border: var(--figma-color-border, #383838);
-      --brand: var(--figma-color-bg-inverse, #fafafa); --on-brand: var(--figma-color-text-oninverse, #0a0a0a);
-      --warn-bg: var(--figma-color-bg-warning-tertiary, #2b1d05); --warn-fg: var(--figma-color-text-warning, #fee685);
-    }
+    --panel: #171717; --text: #f5f5f5; --muted: #a1a1a1; --dim: #737373; --line: rgb(255 255 255 / 0.1);
+    --hover: rgb(255 255 255 / 0.05); --active: rgb(255 255 255 / 0.1); --ring: rgb(255 255 255 / 0.2);
+    --panel-w: 224px;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 12px/16px Inter, system-ui, -apple-system, sans-serif; }
-  body { padding: 12px 16px 16px; }
-  header { display: flex; align-items: center; justify-content: space-between; height: 28px; margin-bottom: 8px; }
-  header h1 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
-  .pill { font-size: 11px; color: var(--muted); }
-  .pill.bad { color: var(--warn-fg); }
-  section { border-top: 1px solid var(--border); padding: 12px 0; }
-  section:first-of-type { border-top: 0; padding-top: 4px; }
-  .field { margin-bottom: 12px; }
-  .field:last-child { margin-bottom: 0; }
-  .label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-weight: 500; }
-  .label .value { color: var(--muted); font-weight: 400; }
-  .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
-  .swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); padding: 0; cursor: pointer; position: relative; background-clip: padding-box; }
-  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--fg); }
-  .seg { display: flex; background: var(--bg2); border-radius: var(--radius); padding: 2px; gap: 2px; }
-  .seg button { flex: 1; height: 26px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; font: inherit; cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 500; }
-  .seg button:disabled { cursor: default; opacity: .5; }
-  select, textarea { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
-  select { height: 30px; padding: 0 10px; }
-  textarea { height: 92px; padding: 8px; resize: vertical; font: 11px/15px ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .row { display: flex; gap: 6px; align-items: center; }
-  .row > select { flex: 1; }
-  .btn { height: 30px; padding: 0 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
-  .btn:hover { background: var(--bg-hover); }
-  .btn.primary { width: 100%; height: 34px; background: var(--brand); color: var(--on-brand); border-color: transparent; }
-  .btn.primary:hover { opacity: .9; }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .note { margin-top: 6px; color: var(--muted); font-size: 11px; }
-  .note.warn { color: var(--warn-fg); }
-  .callout { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: 12px; margin-bottom: 4px; }
-  .callout p { margin: 0 0 8px; }
-  .progress { height: 6px; background: var(--bg2); border-radius: 2px; overflow: hidden; margin-top: 8px; visibility: hidden; }
-  .progress.on { visibility: visible; }
-  .progress i { display: block; height: 100%; width: 0; background: var(--fg); transition: width .15s; }
-  .result { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 15px; min-height: 15px; word-wrap: break-word; }
-  .result.error { color: var(--danger); }
+  html, body { margin: 0; height: 100%; background: var(--panel); color: var(--text); }
+  body { font: 14px/20px Geist, Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  svg { flex: none; }
   [hidden] { display: none !important; }
+
+  aside { position: absolute; left: 0; top: 0; bottom: 0; width: var(--panel-w); display: flex; flex-direction: column; gap: 12px; padding: 8px; }
+  .head { display: flex; height: 40px; align-items: center; justify-content: space-between; padding: 0 12px; font-weight: 500; }
+  .head span { font-size: 12px; font-weight: 400; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .mode { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 6px; color: var(--muted); }
+  .mode:hover { background: var(--hover); color: var(--text); }
+  .group { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .group.foot { margin-top: auto; }
+
+  .picker { display: flex; width: 100%; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; transition: background-color .15s; }
+  .picker:hover { background: var(--hover); }
+  .picker[aria-expanded="true"] { background: var(--active); }
+  .picker .text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+  .picker .label { font-size: 11px; line-height: 16px; color: var(--muted); }
+  .picker .value { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ring); flex: none; }
+  .aa { color: #d4d4d4; }
+  .corner { width: 16px; height: 16px; border-top: 2px solid #d4d4d4; border-left: 2px solid #d4d4d4; flex: none; }
+
+  .list { position: absolute; left: calc(var(--panel-w) + 8px); width: 208px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: rgb(23 23 23 / 0.95); padding: 4px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5); animation: pop .15s ease-out; z-index: 30; }
+  @keyframes pop { from { opacity: 0; transform: scale(.95); } }
+  .opt { display: flex; height: 32px; width: 100%; align-items: center; gap: 8px; border-radius: 6px; padding: 0 8px; transition: background-color .15s; }
+  .opt:hover { background: var(--active); }
+  .opt:disabled { opacity: .45; cursor: default; }
+  .opt:disabled:hover { background: none; }
+  .opt .dot { width: 14px; height: 14px; }
+  .opt .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt .hint { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .opt .check { margin-left: auto; }
+
+  .btn { display: inline-flex; height: 36px; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; transition: background-color .15s, scale .15s; }
+  .btn:hover { background: var(--hover); }
+  .btn:active, .code:active { scale: .98; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .code { height: 36px; border-radius: 8px; background: #f5f5f5; color: #171717; font-weight: 500; text-align: center; transition: background-color .15s, scale .15s; }
+  .code:hover { background: #fff; }
+
+  .status { min-height: 16px; padding: 0 4px; font-size: 11px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere; }
+  .status.error { color: #ff6467; }
+  .bar { height: 2px; border-radius: 1px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--text); transition: width .15s; }
+  .setup { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 16px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
+  .setup .btn { height: 30px; color: var(--text); }
+
+  /* Get Code: /create's dialog, filling the window. */
+  .dialog { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #fff; color: #0a0a0a; }
+  .tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e5e5e5; padding: 8px; }
+  .tab { height: 32px; border-radius: 6px; padding: 0 12px; font-weight: 500; color: #737373; }
+  .tab:hover { color: #0a0a0a; }
+  .tab[aria-pressed="true"] { background: #f5f5f5; color: #0a0a0a; }
+  .icon-btn { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 6px; color: #737373; }
+  .icon-btn:hover { background: #f5f5f5; color: #0a0a0a; }
+  .tabs .icon-btn { width: 32px; height: 32px; margin-left: auto; }
+  .steps { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; padding: 20px; }
+  .step { display: flex; flex-direction: column; gap: 8px; }
+  .step h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 500; }
+  .step h3 span { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border: 1px solid #e5e5e5; border-radius: 50%; font-size: 12px; }
+  .step p { margin: 0; color: #737373; }
+  .step p code { font-family: "Geist Mono", ui-monospace, monospace; color: #0a0a0a; }
+  .snippet, .file { position: relative; border: 1px solid #e5e5e5; border-radius: 8px; background: #fafafa; overflow: hidden; }
+  .snippet .icon-btn { position: absolute; top: 8px; right: 8px; }
+  pre { margin: 0; overflow: auto; padding: 16px; font: 13px/1.625 "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .snippet pre { padding-right: 48px; }
+  .file .cap { display: flex; height: 40px; align-items: center; gap: 4px; border-bottom: 1px solid #e5e5e5; padding: 0 8px 0 16px; font: 12px "Geist Mono", ui-monospace, monospace; color: #737373; }
+  .file .cap .icon-btn { margin-left: auto; }
+  .file pre { max-height: 360px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>hyuskui create</h1>
-  <span class="pill" id="filePill">Reading file…</span>
-</header>
+<aside>
+  <div class="head">Create <span><button class="mode" id="mode" title="Dark preview"></button>hyuskui</span></div>
+  <div class="setup" id="setup" hidden>
+    <span id="setupText"></span>
+    <button class="btn" id="setupBtn">Create collections</button>
+  </div>
+  <div class="group" id="group0"></div>
+  <div class="group" id="group1"></div>
+  <div class="group foot">
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div class="status" id="status" hidden></div>
+    <button class="btn" id="copyLink"></button>
+    <div class="pair">
+      <button class="btn" id="shuffle"></button>
+      <button class="btn" id="reset"></button>
+    </div>
+    <button class="code" id="getCode">Get Code</button>
+  </div>
+</aside>
+<div class="list" id="list" role="listbox" hidden></div>
 
-<div class="callout" id="setup" hidden>
-  <p id="setupText"></p>
-  <button class="btn" id="setupBtn">Create collections and apply</button>
+<div class="dialog" id="dialog" role="dialog" aria-label="Get code" hidden>
+  <div class="tabs">
+    <button class="tab" data-tab="new">New Project</button>
+    <button class="tab" data-tab="existing">Existing Project</button>
+    <button class="icon-btn" id="closeCode" aria-label="Close"></button>
+  </div>
+  <div class="steps" id="steps"></div>
 </div>
-
-<section>
-  <div class="field">
-    <div class="label">Preset</div>
-    <div class="row">
-      <select id="preset"></select>
-      <button class="btn" id="shuffle" title="A random theme, as on /create">Shuffle</button>
-    </div>
-  </div>
-  <div class="field">
-    <div class="label">Base color <span class="value" id="baseValue"></span></div>
-    <div class="swatches" id="base"></div>
-  </div>
-  <div class="field">
-    <div class="label">Theme <span class="value" id="themeValue"></span></div>
-    <div class="swatches" id="theme"></div>
-  </div>
-  <div class="field">
-    <div class="label">Chart color <span class="value" id="chartValue"></span></div>
-    <div class="swatches" id="chart"></div>
-  </div>
-  <div class="field">
-    <div class="label">Radius <span class="value" id="radiusValue"></span></div>
-    <div class="seg" id="radius"></div>
-  </div>
-  <div class="field">
-    <div class="label">Font</div>
-    <select id="font"></select>
-    <div class="note" id="fontNote"></div>
-  </div>
-  <button class="btn primary" id="apply">Apply</button>
-  <div class="progress" id="progress"><i></i></div>
-  <div class="result" id="result"></div>
-</section>
-
-<section>
-  <div class="field">
-    <div class="label">Mode <span class="value" id="modeValue"></span></div>
-    <div class="seg" id="mode">
-      <button data-mode="light">Light</button>
-      <button data-mode="dark">Dark</button>
-    </div>
-    <div class="row" style="margin-top:6px">
-      <div class="seg" id="scope" style="flex:1">
-        <button data-scope="selection" aria-pressed="true">Selection</button>
-        <button data-scope="page">Current page</button>
-      </div>
-    </div>
-    <div class="result" id="modeResult"></div>
-  </div>
-</section>
-
-<section>
-  <div class="label">Settings</div>
-  <div class="row" style="margin-bottom:6px">
-    <button class="btn" id="export" style="flex:1">Export</button>
-    <button class="btn" id="copyLink" style="flex:1">Copy /create link</button>
-    <button class="btn" id="import" style="flex:1">Import</button>
-  </div>
-  <textarea id="io" spellcheck="false" placeholder="Export writes JSON here. To import, paste that JSON or a ui.hyuskui.com/create link, then press Import."></textarea>
-  <div class="result" id="ioResult"></div>
-</section>
 
 <script>
 /*SETTINGS*/
+/*CREATE*/
+
+// Lucide icons, as /create's sidebar uses them.
+const ICON = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  link: '<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/>',
+  shuffle: '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-7.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+};
+const svg = (name, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
 
 const $ = (id) => document.getElementById(id);
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-let data = null, fonts = [], saved = null, config = null, fallbacks = {}, busy = false, scope = "selection", reqId = 0;
-const pending = {};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/** A font's name in that font when this machine has it, else the panel's sans. */
+const fontStack = (family) => `'${esc(family)}', Geist, Inter, ui-sans-serif, system-ui, sans-serif`;
+const PANEL_W = 224, LIST_W = 208, HEIGHT = 600;
 
+let data = null, fonts = [], config = null, applied = null, hyuskui = true, open = null, dark = false, codeTab = "new", reqId = 0;
+const pending = {};
 function send(type, extra) {
   const id = ++reqId;
   parent.postMessage({ pluginMessage: { type, id, ...extra } }, "*");
   return new Promise((resolve) => { pending[id] = resolve; });
 }
+const resize = (width, height = HEIGHT) => parent.postMessage({ pluginMessage: { type: "resize", width, height } }, "*");
 
-function presets() {
-  const list = [{ value: "default", label: "Default", config: data.defaultConfig }];
-  if (saved) list.push({ value: "saved", label: "Last applied to this file", config: saved });
-  return list;
-}
-const same = (a, b) => SETTING_KEYS.every((k) => a[k] === b[k]);
-
-function swatchButtons(el, options, key) {
-  el.innerHTML = "";
-  for (const o of options) {
-    const b = document.createElement("button");
-    b.className = "swatch";
-    b.title = o.label;
-    b.style.background = o.color;
-    b.setAttribute("aria-label", o.label);
-    b.setAttribute("aria-pressed", String(config[key] === o.value));
-    b.onclick = () => set(key, o.value);
-    el.appendChild(b);
-  }
+/** /create's controls, with its labels, swatches and hints (creator.tsx). */
+function controls() {
+  const sw = (name, shade = "500") => (data.swatches[name] || {})[shade] || "transparent";
+  return [
+    { key: "base", label: "Base Color", group: 0, options: data.baseColors.map((n) => ({ value: n, label: title(n), swatch: sw(n) })) },
+    { key: "theme", label: "Theme", group: 0, options: [
+      { value: "base", label: title(config.base), swatch: sw(config.base, "900"), hint: "Base color" },
+      ...data.accentColors.map((n) => ({ value: n, label: title(n), swatch: sw(n) })),
+    ] },
+    { key: "chart", label: "Chart Color", group: 0, options: [
+      { value: "default", label: "Default", swatch: "conic-gradient(#8ec5ff 0 20%, #2b7fff 0 40%, #155dfc 0 60%, #1447e6 0 80%, #193cb8 0)" },
+      { value: "base", label: title(config.base), swatch: sw(config.base), hint: "Base color" },
+      ...data.chartColors.slice(2).map((n) => ({ value: n, label: title(n), swatch: sw(n) })),
+    ] },
+    { key: "radius", label: "Radius", group: 1, options: data.radii.map((r) => ({ value: r.value, label: r.label, hint: `${r.px}px` })) },
+    // Figma can only set fonts it can load; the rest are listed, as on /create, but disabled.
+    { key: "font", label: "Font", group: 1, options: fonts.map((f) => ({ value: f.value, label: f.label, family: f.family, hint: f.available ? "" : "Not installed", disabled: !f.available })) },
+  ];
 }
 
 function render() {
-  const sw = (name, shade = "500") => (data.swatches[name] || {})[shade] || "transparent";
-  const label = (key, v) => v === "base" ? `${title(config.base)} (base)` : v === "default" ? "Default" : title(v);
-
-  const p = $("preset");
-  const match = presets().find((x) => same(x.config, config));
-  p.innerHTML = presets().map((x) => `<option value="${x.value}">${x.label}</option>`).join("") + (match ? "" : `<option value="custom">Custom</option>`);
-  p.value = match ? match.value : "custom";
-
-  swatchButtons($("base"), data.baseColors.map((n) => ({ value: n, label: title(n), color: sw(n) })), "base");
-  swatchButtons($("theme"), [{ value: "base", label: `${title(config.base)} (base color)`, color: sw(config.base, "900") },
-    ...data.accentColors.map((n) => ({ value: n, label: title(n), color: sw(n) }))], "theme");
-  swatchButtons($("chart"), [
-    { value: "default", label: "Default", color: "conic-gradient(#8ec5ff 0 20%, #2b7fff 0 40%, #155dfc 0 60%, #1447e6 0 80%, #193cb8 0)" },
-    { value: "base", label: `${title(config.base)} (base color)`, color: sw(config.base) },
-    ...data.chartColors.slice(2).map((n) => ({ value: n, label: title(n), color: sw(n) }))], "chart");
-  $("baseValue").textContent = title(config.base);
-  $("themeValue").textContent = label("theme", config.theme);
-  $("chartValue").textContent = label("chart", config.chart);
-
-  const r = $("radius");
-  r.innerHTML = "";
-  for (const o of data.radii) {
-    const b = document.createElement("button");
-    b.textContent = o.label;
-    b.title = `${o.px}px`;
-    b.setAttribute("aria-pressed", String(config.radius === o.value));
-    b.onclick = () => set("radius", o.value);
-    r.appendChild(b);
+  const all = controls();
+  for (const group of [0, 1]) {
+    $(`group${group}`).innerHTML = all.filter((c) => c.group === group).map((c) => {
+      const cur = c.options.find((o) => o.value === config[c.key]) || c.options[0];
+      const family = c.key === "font" ? ` style="font-family:${fontStack(cur.family)}"` : "";
+      const glyph = cur.swatch ? `<span class="dot" style="background:${cur.swatch}"></span>`
+        : c.key === "font" ? `<span class="aa"${family}>Aa</span>`
+        : `<span class="corner" style="border-top-left-radius:${Math.min(data.radii.find((r) => r.value === config.radius).px, 12)}px"></span>`;
+      return `<button class="picker" data-key="${c.key}" aria-expanded="${open === c.key}">
+        <span class="text"><span class="label">${c.label}</span><span class="value"${family}>${esc(cur.label)}</span></span>${glyph}</button>`;
+    }).join("");
   }
-  $("radiusValue").textContent = `${data.radii.find((o) => o.value === config.radius).px}px`;
-
-  const f = $("font");
-  // Only fonts Figma can load are offered; a saved or imported one that isn't stays shown, with the note below.
-  f.innerHTML = fonts.filter((o) => o.available || o.value === config.font).map((o) => `<option value="${o.value}"${o.available ? "" : " disabled"}>${o.label}${o.available ? "" : " (not installed)"}</option>`).join("");
-  f.value = config.font;
-  const picked = fonts.find((o) => o.value === config.font);
-  const note = $("fontNote");
-  if (picked && !picked.available) {
-    const to = picked.mono ? (fallbacks.geistMono ? "Geist Mono" : "the current font") : fallbacks.geist ? "Geist" : "Inter";
-    note.textContent = `Figma can't load ${picked.family} here, so Apply uses ${to}. Install it (or turn on the Figma font installer) to use it.`;
-    note.className = "note warn";
-  } else {
-    note.textContent = picked && picked.mono ? `Sets the "text" and "mono" text styles to ${picked.family}.` : `Sets the "text" text style; "mono" stays Geist Mono.`;
-    note.className = "note";
-  }
+  for (const b of document.querySelectorAll(".picker")) b.onclick = () => toggle(b.dataset.key);
+  renderList();
 }
 
-function set(key, value) {
-  config = sanitizeConfig(data, { ...config, [key]: value });
+function renderList() {
+  const list = $("list");
+  if (!open) { list.hidden = true; return; }
+  const c = controls().find((x) => x.key === open);
+  list.innerHTML = c.options.map((o) => `<button class="opt" role="option" data-value="${o.value}" aria-selected="${o.value === config[c.key]}"${o.disabled ? " disabled" : ""}>
+    ${o.swatch ? `<span class="dot" style="background:${o.swatch}"></span>` : ""}
+    <span class="name"${o.family ? ` style="font-family:${fontStack(o.family)}"` : ""}>${esc(o.label)}</span>
+    ${o.hint ? `<span class="hint">${esc(o.hint)}</span>` : ""}
+    ${o.value === config[c.key] ? `<span class="check">${svg("check")}</span>` : ""}</button>`).join("");
+  const anchor = document.querySelector(`.picker[data-key="${open}"]`).getBoundingClientRect();
+  list.hidden = false;
+  list.style.top = `${Math.max(8, Math.min(anchor.top, window.innerHeight - list.offsetHeight - 8))}px`;
+  for (const b of list.querySelectorAll(".opt")) b.onclick = () => pick(open, b.dataset.value);
+}
+
+function toggle(key) {
+  open = open === key ? null : key;
+  resize(open ? PANEL_W + 8 + LIST_W + 8 : PANEL_W);
   render();
 }
+function close() { if (open) { open = null; resize(PANEL_W); render(); } }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("dialog").hidden) closeCode(); else close(); } });
+document.addEventListener("mousedown", (e) => { if (open && !e.target.closest(".picker, .list")) close(); });
 
-function setStatus(status) {
-  const pill = $("filePill");
-  if (status.hyuskui) {
-    pill.textContent = status.missing.length ? `hyuskui file, no ${status.missing.join(", ")}` : "hyuskui file";
-    pill.className = "pill";
-  } else {
-    pill.textContent = "Not a hyuskui file";
-    pill.className = "pill bad";
-  }
-  $("setup").hidden = status.hyuskui && !status.missing.includes("Palette");
-  $("setupText").textContent = status.hyuskui
-    ? `This file has no Palette collection, so theme colours are written as raw values instead of palette aliases. You can add it.`
-    : `hyuskui create re-themes the hyuskui design file. This file has no ${status.missing.join(", ")} collection${status.missing.length === 1 ? "" : "s"}. ` +
-      `It can add them (and the "text" and "mono" text styles if missing), then apply the theme below. Nothing that exists is changed or deleted.`;
-  $("setupBtn").textContent = status.hyuskui ? "Add Palette and apply" : "Create collections and apply";
-  $("apply").disabled = !status.hyuskui;
+function pick(key, value) {
+  setConfig({ ...config, [key]: value });
 }
 
-function showResult(el, text, error) {
-  el.textContent = text;
-  el.className = "result" + (error ? " error" : "");
-}
-
-function setBusy(on, label) {
-  busy = on;
-  for (const id of ["apply", "setupBtn"]) $(id).disabled = on || (id === "apply" && $("filePill").classList.contains("bad"));
-  $("progress").classList.toggle("on", on);
-  $("apply").textContent = on && label ? label : "Apply";
-  if (on) $("progress").firstElementChild.style.width = "0";
-}
-
-$("preset").onchange = (e) => {
-  const p = presets().find((x) => x.value === e.target.value);
-  if (p) { config = sanitizeConfig(data, p.config); render(); }
-};
-$("shuffle").onclick = () => {
-  const any = (list) => list[Math.floor(Math.random() * list.length)];
-  config = { base: any(data.baseColors), theme: any(["base", ...data.accentColors]), chart: any(data.chartColors), radius: any(data.radii).value, font: any(fonts.filter((o) => o.available).length ? fonts.filter((o) => o.available) : fonts).value };
+// Like /create, every change shows at once: the file is re-themed as soon as a value is picked.
+// Applies run one at a time; picks made during one are folded into the next.
+let running = false, queued = false;
+function setConfig(next) {
+  config = sanitizeConfig(data, next);
   render();
-};
-$("font").onchange = (e) => set("font", e.target.value);
+  if (!hyuskui) return;
+  if (running) { queued = true; return; }
+  apply();
+}
+async function apply() {
+  running = true;
+  queued = false;
+  const want = { ...config };
+  status("");
+  $("bar").hidden = false;
+  $("bar").firstElementChild.style.width = "0";
+  const r = await send("apply", { config: want });
+  $("bar").hidden = true;
+  if (r.type === "applied") applied = r.report.config;
+  else { if (r.needsSetup) setStatus(r.status); status(r.message, true); }
+  running = false;
+  if (queued || (hyuskui && !sameConfig(config, applied || want))) apply();
+}
+const sameConfig = (a, b) => SETTING_KEYS.every((k) => a[k] === b[k]);
 
-$("apply").onclick = async () => {
-  if (busy) return;
-  setBusy(true, "Applying…");
-  showResult($("result"), "");
-  const started = Date.now();
-  const r = await send("apply", { config });
-  // A run with nothing to retype ends in a few ms; keep the busy state up long enough to see.
-  const left = 700 - (Date.now() - started);
-  if (left > 0) {
-    $("progress").firstElementChild.style.width = "100%";
-    await new Promise((res) => setTimeout(res, left));
-  }
-  setBusy(false);
-  if (r.type === "applied") { saved = r.report.config; render(); showResult($("result"), r.report.summary); }
-  else { if (r.needsSetup) setStatus(r.status); showResult($("result"), r.message, true); }
-};
+function status(text, error) {
+  const el = $("status");
+  el.textContent = text || "";
+  el.hidden = !text;
+  el.className = "status" + (error ? " error" : "");
+}
+
+function setStatus(s) {
+  hyuskui = s.hyuskui;
+  const needs = !s.hyuskui || s.missing.includes("Palette");
+  $("setup").hidden = !needs;
+  $("setupText").textContent = s.hyuskui
+    ? "This file has no Palette collection, so theme colors are written raw. Add it to alias them."
+    : `This isn't the hyuskui design file: it has no ${s.missing.filter((n) => n.startsWith("Theme")).join(" or ")} collection. Add hyuskui's collections to theme it.`;
+  $("setupBtn").textContent = s.hyuskui ? "Add Palette" : "Create collections";
+}
+
 $("setupBtn").onclick = async () => {
-  if (busy) return;
-  setBusy(true);
   const r = await send("setup", { config });
-  setBusy(false);
-  if (r.type !== "setup-done") return showResult($("result"), r.message, true);
-  setStatus(r.status); fonts = r.fonts; fallbacks = r.fallbacks;
-  if (r.report && r.report.summary) { saved = r.report.config; render(); }
-  showResult($("result"), `Added ${r.created.length ? r.created.join(", ") : "nothing"}. ${r.report && r.report.summary ? r.report.summary : ""}`);
+  if (r.type !== "setup-done") return status(r.message, true);
+  fonts = r.fonts;
+  setStatus(r.status);
+  if (r.report) applied = r.report.config;
+  status(`Added ${r.created.length ? r.created.join(", ") : "nothing"}.`);
+  render();
 };
 
-for (const b of $("mode").querySelectorAll("button")) b.onclick = async () => {
-  if (busy) return;
-  setBusy(true);
-  const r = await send("mode", { to: b.dataset.mode, scope });
-  setBusy(false);
-  showResult($("modeResult"), r.type === "mode-done" ? r.result.summary : r.message, r.type !== "mode-done");
-};
-for (const b of $("scope").querySelectorAll("button")) b.onclick = () => {
-  scope = b.dataset.scope;
-  for (const x of $("scope").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
-  parent.postMessage({ pluginMessage: { type: "scope", scope } }, "*");
-};
-
-function copy(text) {
-  const io = $("io");
-  io.value = text;
-  io.select();
+/** Copies through a hidden textarea: the plugin iframe has no clipboard API. */
+function copyText(value) {
+  const t = document.createElement("textarea");
+  t.value = value;
+  t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t);
+  t.select();
   let ok = false;
   try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  t.remove();
   return ok;
 }
-$("export").onclick = () => {
-  const ok = copy(exportSettings(data, config));
-  showResult($("ioResult"), ok ? "Copied. Import it in another file, or keep it." : "Select the text above and copy it.");
-};
+function flash(button, done, idle) {
+  button.innerHTML = done;
+  setTimeout(() => { button.innerHTML = idle; }, 1500);
+}
+
+const LINK_IDLE = `${svg("link")}Copy Link`;
+$("copyLink").innerHTML = LINK_IDLE;
 $("copyLink").onclick = () => {
-  const url = configToUrl(data, config);
-  const ok = copy(url);
-  showResult($("ioResult"), ok ? "Link copied. It opens this theme on ui.hyuskui.com/create." : "Select the link above and copy it.");
+  if (copyText(configToUrl(data, config))) flash($("copyLink"), `${svg("check")}Link copied`, LINK_IDLE);
+  else status("Couldn't copy the link.", true);
 };
-$("import").onclick = () => {
+$("shuffle").innerHTML = `${svg("shuffle")}Shuffle`;
+$("shuffle").onclick = () => {
+  // /create's shuffle(), keeping to fonts Figma can load here.
+  let next = CREATE.shuffle();
+  for (let i = 0; i < 20 && !fonts.find((f) => f.value === next.font && f.available); i++) next = CREATE.shuffle();
+  if (!fonts.find((f) => f.value === next.font && f.available)) next = { ...next, font: data.defaultConfig.font };
+  setConfig(next);
+};
+$("reset").innerHTML = `${svg("reset")}Reset`;
+$("reset").onclick = () => setConfig(data.defaultConfig);
+
+// Paste a /create link (or exported settings) anywhere on the panel to load it.
+document.addEventListener("paste", (e) => {
+  const text = e.clipboardData && e.clipboardData.getData("text");
+  if (!text) return;
   try {
-    const r = importSettings(data, $("io").value);
-    config = r.config;
-    render();
-    showResult($("ioResult"), `Imported from ${r.source === "json" ? "JSON" : "a /create link"}${r.ignored.length ? `; ${r.ignored.join(", ")} not offered, so default` : ""}. Press Apply to write it.`);
-  } catch (e) {
-    showResult($("ioResult"), e.message, true);
-  }
+    const r = importSettings(data, text);
+    setConfig(r.config);
+    status(`Loaded from ${r.source === "json" ? "settings" : "a /create link"}.`);
+  } catch (err) { status(err.message, true); }
+});
+
+// Light/dark: /create's header toggle switches its preview; here it switches the Create page.
+function renderMode() {
+  $("mode").innerHTML = svg(dark ? "sun" : "moon", 14);
+  $("mode").title = dark ? "Light preview" : "Dark preview";
+}
+$("mode").onclick = async () => {
+  const to = dark ? "light" : "dark";
+  const r = await send("mode", { to, scope: "page" });
+  if (r.type === "mode-done") { dark = to === "dark"; renderMode(); status(""); }
+  else status(r.message, true);
 };
+
+// ---- Get Code ----
+function openCode() {
+  close();
+  $("dialog").hidden = false;
+  resize(640, HEIGHT);
+  renderCode();
+}
+function closeCode() {
+  $("dialog").hidden = true;
+  resize(PANEL_W);
+}
+$("getCode").onclick = openCode;
+$("closeCode").innerHTML = svg("x", 16);
+$("closeCode").onclick = closeCode;
+for (const b of document.querySelectorAll(".tab")) b.onclick = () => { codeTab = b.dataset.tab; renderCode(); };
+
+function renderCode() {
+  for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === codeTab));
+  const theme = CREATE.themeRs(config);
+  const main = CREATE.mainRs(config);
+  const step = (n, t, body) => `<section class="step"><h3><span>${n}</span>${t}</h3>${body}</section>`;
+  const snippet = (code) => `<div class="snippet"><button class="icon-btn" data-copy="${esc(code)}" aria-label="Copy">${svg("copy")}</button><pre>${esc(code)}</pre></div>`;
+  const file = `<figure class="file" style="margin:0"><div class="cap">src/theme.rs<button class="icon-btn" data-copy="${esc(theme)}" aria-label="Copy">${svg("copy")}</button></div><pre>${esc(theme)}</pre></figure>`;
+  const steps = codeTab === "new"
+    ? [step(1, "Create the app and add hyuskui", snippet("cargo new my-app && cd my-app\ncargo hyuskui init")), step(2, "Replace src/theme.rs with yours", file)]
+    : [step(1, "Replace src/theme.rs", `<p>Every component reads its colors and radius from <code>crate::theme</code>, so swapping the file re-themes the whole app.</p>${file}`)];
+  if (main) steps.push(step(steps.length + 1, "Font and chart colors", `<p>These live outside theme.rs. Set them at startup:</p>${snippet(main)}`));
+  $("steps").innerHTML = steps.join("");
+  for (const b of $("steps").querySelectorAll("[data-copy]")) b.onclick = () => {
+    if (copyText(b.dataset.copy)) flash(b, svg("check"), svg("copy"));
+  };
+}
 
 window.onmessage = (event) => {
   const msg = event.data && event.data.pluginMessage;
   if (!msg) return;
   if (msg.type === "init") {
     data = { ...msg.data, fonts: msg.fonts };
-    fonts = msg.fonts; fallbacks = msg.fallbacks; saved = msg.saved;
-    config = sanitizeConfig(data, saved || data.defaultConfig);
+    fonts = msg.fonts;
+    applied = msg.saved;
+    config = sanitizeConfig(data, msg.saved || data.defaultConfig);
+    dark = msg.dark === true;
     setStatus(msg.status);
+    renderMode();
     render();
   } else if (msg.type === "progress") {
-    $("progress").firstElementChild.style.width = `${Math.round((msg.done / msg.total) * 100)}%`;
-    showResult($("result"), msg.done < msg.total ? `${msg.label}…` : "");
-  } else if (msg.type === "selection") {
-    const what = msg.scope === "selection" ? `${msg.count} selected` : "page";
-    $("modeValue").textContent = msg.mode === "none" ? `${what}: no theme bindings` : `${what}: ${msg.mode}`;
-    for (const b of $("mode").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === msg.mode));
+    $("bar").firstElementChild.style.width = `${Math.round((msg.done / msg.total) * 100)}%`;
   } else if (msg.id && pending[msg.id]) {
     pending[msg.id](msg);
     delete pending[msg.id];
   } else if (msg.type === "error") {
-    showResult($("result"), msg.message, true);
+    status(msg.message, true);
   }
 };
 </script>
