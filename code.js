@@ -734,7 +734,11 @@ figma.ui.onmessage = async (msg) => {
     if (msg.type === "apply") {
       const r = await applyTheme(msg.config);
       if (r.needsSetup) reply({ type: "error", needsSetup: true, status: r.status, message: notHyuskui(r.status) });
-      else { reply({ type: "applied", report: r }); figma.notify("hyuskui create: theme applied"); }
+      else {
+        const shown = await showPreview();
+        reply({ type: "applied", report: r });
+        figma.notify(shown ? "hyuskui create: theme applied. Showing the Create page, /create's preview." : "hyuskui create: theme applied");
+      }
     } else if (msg.type === "setup") {
       const r = await setupFile(msg.config);
       reply({ type: "setup-done", created: r.created, report: r.report, ...(await panelState()) });
@@ -754,6 +758,22 @@ figma.ui.onmessage = async (msg) => {
     reply({ type: "error", message: e && e.message ? e.message : String(e) });
   }
 };
+
+/**
+ * Opens the "Create" page that figma-sync draws (/create's preview, registry/examples/create/
+ * dashboard.rs) and zooms to it, so Apply shows its result the way /create does: the base color
+ * is on that page's muted surfaces. Returns false in a file without it.
+ */
+async function showPreview() {
+  const page = figma.root.children.find((p) => p.type === "PAGE" && p.name === "Create");
+  if (!page) return false;
+  await page.loadAsync();
+  const frame = page.children.find((n) => n.name === "Create / Dashboard");
+  if (!frame) return false;
+  if (figma.currentPage !== page) await figma.setCurrentPageAsync(page);
+  if (figma.viewport) figma.viewport.scrollAndZoomIntoView([frame]);
+  return true;
+}
 
 function notHyuskui(status) {
   return `This file has no ${status.missing.filter((n) => n.startsWith("Theme")).join(" or ")} collection, so it isn't a hyuskui design file.` +
