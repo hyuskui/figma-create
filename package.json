@@ -1,0 +1,12 @@
+{
+  "name": "hyuskui-figma-create",
+  "private": true,
+  "type": "module",
+  "description": "hyuskui create: the Figma plugin that re-themes the hyuskui design file like ui.hyuskui.com/create",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/mock.mjs"
+  }
+}

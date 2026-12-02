@@ -1,6 +1,6 @@
 // Renders cover.html and icon.html to the PNGs Figma Community asks for: a 1920 × 960 cover and a
 // 128 × 128 icon. Uses headless Chrome; set CHROME to its binary if it isn't in the usual place.
-// Usage: node tools/figma-create/assets/render.mjs
+// Usage: node assets/render.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -5,7 +5,7 @@ the code. Pick a base color, theme, chart color, radius and font, press **Apply*
 variables change, so every component bound to them follows. It's the hyuskui counterpart of the
 "shadcn/ui create" plugin.
 
-**It works on the hyuskui design file**, the one `tools/figma-sync` draws. In another file it
+**It works on the hyuskui design file**, the one hyuskui/ui's `tools/figma-sync` draws. In another file it
 offers to add hyuskui's collections first; see [Other files](#other-files).
 
 ## The panel
@@ -92,11 +92,18 @@ colors and says so.
 
 ## Develop
 
-1. Build: `node tools/figma-create/build.mjs` (Node 22.18 or later: it imports /create's TypeScript
-   directly). It writes `code.js` and `ui.html`; don't edit those, edit `src/`.
-2. Test: `node tools/figma-create/test/mock.mjs`.
+The theme comes from [hyuskui/ui](https://github.com/hyuskui/ui): the build imports its
+`apps/www/src/lib/create.ts` and reads `tools/figma-sync/src/palette.js`. By default `ui.mjs` keeps
+a shallow clone of hyuskui/ui's main in `.ui/` (made on first use, updated on each build). Set
+`HYUSKUI_UI=../ui` to build against a checkout you're editing, or `HYUSKUI_UI_OFFLINE=1` to skip
+the update.
+
+1. Build: `npm run build` (Node 22.18 or later: it imports /create's TypeScript directly). It
+   writes `code.js` and `ui.html`; don't edit those, edit `src/`. Both are committed, so the
+   plugin can be imported from a clone without building.
+2. Test: `npm test`.
 3. In the **Figma desktop app**, open the hyuskui design file and go to Plugins → Development →
-   Import plugin from manifest…, and pick `tools/figma-create/manifest.json`. Run it from
+   Import plugin from manifest…, and pick this repo's `manifest.json`. Run it from
    Plugins → Development → hyuskui create. After a rebuild, run it again; Figma reloads the files.
 
 - `src/settings.js`: settings, Export and Import. In both `code.js` and `ui.html`.
@@ -106,6 +113,10 @@ colors and says so.
 - `src/main.js`: the messages between the panel and the plugin.
 - `src/ui.html`: the panel.
 - `create-loader.mjs`: lets Node import `apps/www/src/lib/create.ts` (resolves its `@/` imports).
+- `ui.mjs`: finds the hyuskui/ui checkout.
+
+CI builds against hyuskui/ui's main on every push and every day. When /create's theme has changed,
+the daily run commits the rebuilt `code.js` and `ui.html`; publish a new version after that.
 
 The test runs `code.js` against a strict stand-in for the Plugin API. That stand-in throws on sync
 variable and style getters, on a `.` in a variable name, on a font that isn't loaded or isn't
@@ -138,7 +149,7 @@ Publish button and update that listing. Publishing needs the desktop app.
    says the same) and set the support contact.
    Answer the data security questions: the plugin sends nothing anywhere and stores only its
    settings on the document.
-4. Submit. Figma assigns the id. If `tools/figma-create/manifest.json` still says
+4. Submit. Figma assigns the id. If `manifest.json` still says
    `hyuskui-create` afterwards, copy the id from the plugin's page (or Manage plugins in
    development) into it and commit, so later publishes update the same plugin.
 5. Figma reviews the plugin before it is listed. Later versions go through the same Publish button.
@@ -162,5 +173,5 @@ Suggested listing:
   > access.
 - **Tags**: design system, theme, variables, tailwind, shadcn, ui kit, dark mode, colors
 
-`assets/cover.html` and `assets/icon.html` are the images' sources; `node
-tools/figma-create/assets/render.mjs` renders them with headless Chrome.
+`assets/cover.html` and `assets/icon.html` are the images' sources; `node assets/render.mjs`
+renders them with headless Chrome.

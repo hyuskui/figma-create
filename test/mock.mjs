@@ -16,12 +16,13 @@
 //   3. Export → Import, /create links both ways, and bad input.
 //   4. a file that isn't a hyuskui file: Apply changes nothing and asks; setup adds the collections
 //      and styles, then the theme; setup again adds nothing.
-// Usage: node tools/figma-create/test/mock.mjs
+// Usage: node test/mock.mjs
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { loadCreate } from "../create-loader.mjs";
+import { ui } from "../ui.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -31,7 +32,7 @@ const settingsSrc = readFileSync(join(root, "src/settings.js"), "utf8");
 const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
 const create = await loadCreate();
 // The Palette the hyuskui file holds: figma-sync's palette.js, which wrote it.
-const PALETTE = new Function(readFileSync(join(root, "../figma-sync/src/palette.js"), "utf8") + "; return PALETTE;")();
+const PALETTE = new Function(readFileSync(join(ui().dir, "tools/figma-sync/src/palette.js"), "utf8") + "; return PALETTE;")();
 
 const problems = [];
 const check = (ok, msg) => { if (!ok) problems.push(msg); return ok; };

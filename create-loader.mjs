@@ -1,11 +1,13 @@
-// Imports ui.hyuskui.com/create's theme code straight from apps/www, for build.mjs and the tests.
+// Imports ui.hyuskui.com/create's theme code straight from hyuskui/ui's apps/www (see ui.mjs), for
+// build.mjs and the tests.
 // Node (22.18 and later) strips the TypeScript types itself; this hook only resolves the site's
 // "@/..." imports to apps/www/src/....ts.
 import { register } from "node:module";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { ui } from "./ui.mjs";
 
-const src = join(dirname(fileURLToPath(import.meta.url)), "../../apps/www/src/");
+const src = join(ui().dir, "apps/www/src/");
 let registered = false;
 
 export async function loadCreate() {

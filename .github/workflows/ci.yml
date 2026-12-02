@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Every day: rebuild against hyuskui/ui's main and commit code.js and ui.html when /create's
+  # theme has changed.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and test against hyuskui/ui main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - run: npm test
+      - name: Built files are up to date
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: |
+          if ! git diff --quiet -- code.js ui.html; then
+            echo "::error::code.js or ui.html differs from a fresh build. Run npm run build and commit, or wait for the daily rebuild if hyuskui/ui changed."
+            git diff --stat -- code.js ui.html
+            exit 1
+          fi
+      - name: Commit the rebuild
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          if git diff --quiet -- code.js ui.html; then echo "Up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add code.js ui.html
+          git commit -m "Rebuild against hyuskui/ui $(git -C .ui rev-parse --short HEAD)"
+          git push
