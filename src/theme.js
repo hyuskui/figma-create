@@ -129,7 +129,7 @@ const post = (msg) => figma.ui.postMessage(msg);
 const progress = (done, total, label) => post({ type: "progress", done, total, label });
 
 /** Writes `config` into the file. Returns a report, or { needsSetup } if this isn't a hyuskui file. */
-async function applyTheme(input) {
+async function applyTheme(input, { retype = true } = {}) {
   const config = sanitizeConfig(DATA, input);
   const total = 6;
   progress(0, total, "Reading variables");
@@ -185,6 +185,11 @@ async function applyTheme(input) {
 
   progress(step++, total, "Fonts");
   report.fonts = await applyFonts(file, config);
+  const plan = fontPlan(config, await fontList());
+  report.layers = retype && plan.text.family
+    ? await retypeText(plan.text.family, await fontList(), new Set(["Geist Mono", plan.mono.family].filter(Boolean)),
+      (i, n) => progress(step - 1 + i / n, total, `Text layers: page ${i + 1} of ${n}`))
+    : { layers: 0, ranges: 0, failed: 0, styled: 0, from: [] };
 
   figma.root.setPluginData(CONFIG_KEY, JSON.stringify(config));
   progress(total, total, "Done");
@@ -229,10 +234,12 @@ function summarize(r) {
     else if (f.unavailable) parts.push(`"${key}": ${f.unavailable} isn't available, kept ${f.family}`);
     else parts.push(`"${key}" ${f.changed ? "→" : "stays"} ${f.family}${f.fallback ? ` (${f.fallback} isn't available)` : ""}`);
   }
+  const l = r.layers;
+  if (l.layers || l.failed) parts.push(`text layers: ${l.layers} → ${r.fonts.text.family}${l.failed ? ` (${l.failed} failed: ${l.firstError})` : ""}`);
   if (r.radius.unknown.length) parts.push(`left unknown radius ${r.radius.unknown.join(", ")}`);
   parts.push(...r.notes);
   const changed = Object.values(r.themes).reduce((n, s) => n + s.changed + s.added, 0) + r.tints.changed + r.radius.changed +
-    ["text", "mono"].filter((k) => r.fonts[k].changed).length;
+    ["text", "mono"].filter((k) => r.fonts[k].changed).length + l.layers;
   return (changed ? "" : "Nothing changed: the file already has this theme. ") + parts.join(" · ");
 }
 
@@ -272,7 +279,8 @@ async function setupFile(input) {
     s.lineHeight = { unit: "PIXELS", value: 20 };
     created.push(`text style "${key}"`);
   }
-  const report = await applyTheme(input);
+  // Text already in this file is its own, not figma-sync's: setup leaves its fonts alone.
+  const report = await applyTheme(input, { retype: false });
   return { created, report };
 }
 

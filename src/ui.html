@@ -188,7 +188,7 @@ function render() {
   swatchButtons($("theme"), [{ value: "base", label: `${title(config.base)} (base color)`, color: sw(config.base, "900") },
     ...data.accentColors.map((n) => ({ value: n, label: title(n), color: sw(n) }))], "theme");
   swatchButtons($("chart"), [
-    { value: "default", label: "Default", color: "conic-gradient(#e76e50 0 20%, #2a9d90 0 40%, #274754 0 60%, #e8c468 0 80%, #f4a462 0)" },
+    { value: "default", label: "Default", color: "conic-gradient(#8ec5ff 0 20%, #2b7fff 0 40%, #155dfc 0 60%, #1447e6 0 80%, #193cb8 0)" },
     { value: "base", label: `${title(config.base)} (base color)`, color: sw(config.base) },
     ...data.chartColors.slice(2).map((n) => ({ value: n, label: title(n), color: sw(n) }))], "chart");
   $("baseValue").textContent = title(config.base);

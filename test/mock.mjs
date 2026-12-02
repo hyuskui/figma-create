@@ -65,7 +65,7 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
   const MIXED = Symbol("figma.mixed");
   const available = new Set(fonts.map(([f, s]) => `${f}/${s}`));
   const loaded = new Set();
-  const counters = { nodesCreated: 0, setValue: 0, createVariable: 0, createCollection: 0, createStyle: 0 };
+  const counters = { nodesCreated: 0, setValue: 0, createVariable: 0, createCollection: 0, createStyle: 0, fontSets: 0, textScans: 0 };
   const vars = {}; // id -> variable
   const collections = [];
   const styles = [];
@@ -146,6 +146,12 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
     setPluginData(k, v) { if (typeof v !== "string") fail("plugin data must be a string"); this._data[k] = v; }
     getPluginData(k) { return this._data[k] || ""; }
     findAll(fn) { const out = []; const walk = (n) => { for (const c of n.children || []) { if (fn(c)) out.push(c); walk(c); } }; walk(this); return out; }
+    findAllWithCriteria({ types }) {
+      // dynamic-page: another page's layers can't be read until it is loaded.
+      if (this.type === "PAGE" && !this._loaded && this !== figma.currentPage) fail(`read page "${this.name}" before loadAsync`);
+      counters.textScans++;
+      return this.findAll((n) => types.includes(n.type));
+    }
     remove() { fail(`removed node ${this.name}`); }
     async loadAsync() { this._loaded = true; }
   }
@@ -159,8 +165,34 @@ function simulate({ hyuskui = true, fonts = FONTS_ALL } = {}) {
     // Setting a whole text node's fills needs no font, as in Figma.
     set fills(v) { checkPaints(v, `${this.name}.fills`); for (const s of this._segs) s.fills = deep(v); }
     getStyledTextSegments(fields) {
-      if (JSON.stringify(fields) !== '["fills"]') fail(`getStyledTextSegments(${fields})`);
-      return this._segs.map((s) => ({ start: s.start, end: s.end, characters: "x".repeat(s.end - s.start), fills: s.fills }));
+      if (JSON.stringify(fields) === '["fills"]') return this._segs.map((s) => ({ start: s.start, end: s.end, characters: "x".repeat(s.end - s.start), fills: s.fills }));
+      if (JSON.stringify(fields) !== '["fontName","textStyleId"]') fail(`getStyledTextSegments(${fields})`);
+      // Figma merges neighbours that agree on the fields asked for.
+      const out = [];
+      for (const s of this._segs) {
+        const last = out.at(-1), style = s.styleId || "";
+        if (last && last.fontName.family === s.font.family && last.fontName.style === s.font.style && last.textStyleId === style) last.end = s.end;
+        else out.push({ start: s.start, end: s.end, fontName: { ...s.font }, textStyleId: style });
+      }
+      return out;
+    }
+    get fontName() {
+      const f = this._segs.map((s) => `${s.font.family}/${s.font.style}`);
+      return f.every((x) => x === f[0]) ? { ...this._segs[0].font } : MIXED;
+    }
+    _setFont(segs, v, what) {
+      if (!available.has(`${v.family}/${v.style}`)) fail(`${this.name}: ${what} ${v.family} ${v.style} isn't available`);
+      if (!loaded.has(`${v.family}/${v.style}`)) fail(`${this.name}: ${what} with unloaded font ${v.family} ${v.style}`);
+      for (const s of segs) if (!loaded.has(`${s.font.family}/${s.font.style}`)) fail(`${this.name}: ${what} over unloaded font ${s.font.family} ${s.font.style}`);
+      if (segs.some((s) => s.styleId)) fail(`${this.name}: ${what} on a range with a text style (detaches it)`);
+      for (const s of segs) s.font = { family: v.family, style: v.style };
+      counters.fontSets++;
+    }
+    set fontName(v) { this._setFont(this._segs, v, "fontName"); }
+    setRangeFontName(start, end, v) {
+      const segs = this._segs.filter((s) => s.start >= start && s.end <= end);
+      if (!segs.length || segs[0].start !== start || segs.at(-1).end !== end) fail(`${this.name}: setRangeFontName(${start}, ${end}) doesn't line up with its ranges`);
+      this._setFont(segs, v, "setRangeFontName");
     }
     getRangeAllFontNames(start, end) { return this._segs.filter((s) => s.start < end && s.end > start).map((s) => ({ ...s.font })); }
     setRangeFills(start, end, fills) {
@@ -594,6 +626,68 @@ check(uiHtml.includes(settingsSrc), "ui.html doesn't hold src/settings.js as it 
   check(r.type === "applied", "apply of imported settings");
   checkTheme(w, c, "[imported]");
   console.log(`[settings] ${configs.length} configurations: export → import, and /create links both ways`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// 3b. The font on figma-sync's text layers, and /create's Default chart colors on a figma-sync file.
+{
+  // Figtree here has only Regular and Bold, so Medium and SemiBold map to the nearest weight.
+  const fonts = FONTS_ALL.filter(([f, s]) => f !== "Figtree" || s === "Regular" || s === "Bold");
+  const w = simulate({ fonts });
+  await w.waitFor((m) => m.type === "init", "init");
+  const chartBefore = JSON.stringify(["1", "2", "3", "4", "5"].flatMap((i) => ["Theme / Light", "Theme / Dark"].map((c) => varsOf(w, c)[`chart/${i}`].values)));
+  const def = await w.send({ type: "apply", config: create.defaultConfig });
+  check(def.type === "applied", "default apply");
+  const chartAfter = JSON.stringify(["1", "2", "3", "4", "5"].flatMap((i) => ["Theme / Light", "Theme / Dark"].map((c) => varsOf(w, c)[`chart/${i}`].values)));
+  check(chartAfter === chartBefore, `Default changed figma-sync's chart/1-5:\n  ${chartBefore}\n  ${chartAfter}`);
+  check(def.report.themes["Theme / Light"].changed === 0 && def.report.themes["Theme / Dark"].changed === 0, `Default changed theme colours on a figma-sync file: ${def.report.summary}`);
+
+  const seg = (start, end, family, style, styleId) => ({ start, end, fills: [], font: { family, style }, styleId });
+  // On a page that isn't open, so it must be loaded first.
+  const page = w.pages[1];
+  const body = new w.Text("Body", [seg(0, 8, "Geist", "Medium")]);
+  const mono = new w.Text("Code", [seg(0, 6, "Geist Mono", "Regular")]);
+  const mixed = new w.Text("Mixed", [seg(0, 5, "Geist", "Regular"), seg(5, 9, "Geist", "SemiBold"), seg(9, 12, "Geist Mono", "Regular")]);
+  const other = new w.Text("Brand", [seg(0, 4, "DM Sans", "Bold")]);
+  const styled = new w.Text("Styled", [seg(0, 4, "Geist", "Regular", "S:text")]);
+  const inst = new w.Node("INSTANCE", "Button");
+  const label = new w.Text("Label", [seg(0, 6, "Geist", "Bold")]);
+  inst.appendChild(label);
+  for (const n of [body, mono, mixed, other, styled, inst]) page.appendChild(n);
+  const fontsOf = (t) => t._segs.map((s) => `${s.font.family} ${s.font.style}`).join(" | ");
+  const snap = () => [body, mono, mixed, other, styled, label].map(fontsOf).join(" / ");
+  const original = snap();
+
+  const r1 = await w.send({ type: "apply", config: { ...create.defaultConfig, font: "figtree" } });
+  check(r1.type === "applied", `figtree apply: ${r1.message}`);
+  check(fontsOf(body) === "Figtree Regular", `body text: ${fontsOf(body)}`);
+  check(fontsOf(mixed) === "Figtree Regular | Figtree Bold | Geist Mono Regular", `mixed text: ${fontsOf(mixed)}`);
+  check(fontsOf(label) === "Figtree Bold", `instance text: ${fontsOf(label)}`);
+  check(fontsOf(mono) === "Geist Mono Regular" && fontsOf(other) === "DM Sans Bold" && fontsOf(styled) === "Geist Regular", `untouched text changed: ${snap()}`);
+  check(/text layers: 3 → Figtree/.test(r1.report.summary), `summary: ${r1.report.summary}`);
+  console.log(`[text layers] Figtree: ${r1.report.summary}`);
+
+  for (const k of Object.keys(w.counters)) w.counters[k] = 0;
+  const r2 = await w.send({ type: "apply", config: { ...create.defaultConfig, font: "figtree" } });
+  check(w.counters.fontSets === 0 && r2.report.summary.startsWith("Nothing changed") && snap() !== original, `second Figtree apply: ${w.counters.fontSets} font sets / ${r2.report.summary}`);
+
+  // Inter, then back to Geist: the exact Geist weights return (Medium, SemiBold), not the nearest.
+  await w.send({ type: "apply", config: { ...create.defaultConfig, font: "inter" } });
+  check(fontsOf(body) === "Inter Regular" && fontsOf(mixed).startsWith("Inter Regular | Inter Bold"), `Figtree → Inter: ${snap()}`);
+  const back = await w.send({ type: "apply", config: create.defaultConfig });
+  check(snap() === original, `back to Geist:\n  ${original}\n  ${snap()}`);
+  check(styleNamed(w, "text").fontName.family === "Geist", "text style not back on Geist");
+  console.log(`[text layers] back to Geist: ${back.report.summary}`);
+  for (const k of Object.keys(w.counters)) w.counters[k] = 0;
+  const again = await w.send({ type: "apply", config: create.defaultConfig });
+  check(w.counters.fontSets === 0 && w.counters.textScans === 0 && again.report.summary.startsWith("Nothing changed"), `Geist again: ${again.report.summary} / ${JSON.stringify(w.counters)}`);
+
+  // A mono body font goes onto body text and comes back off it; Geist Mono text never moves.
+  await w.send({ type: "apply", config: { ...create.defaultConfig, font: "jetbrains-mono" } });
+  check(fontsOf(body) === "JetBrains Mono Medium" || fontsOf(body) === "JetBrains Mono Regular", `mono body: ${fontsOf(body)}`);
+  check(fontsOf(mono) === "Geist Mono Regular", `Geist Mono moved: ${fontsOf(mono)}`);
+  await w.send({ type: "apply", config: create.defaultConfig });
+  check(snap() === original, `JetBrains Mono → Geist:\n  ${original}\n  ${snap()}`);
 }
 
 // ---------------------------------------------------------------------------------------------

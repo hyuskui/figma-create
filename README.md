@@ -49,12 +49,24 @@ touched. Apply never deletes anything, never adds a variable twice, and a second
 settings changes nothing ("Nothing changed: the file already has this theme"). The settings are kept
 on the document, so the panel opens on them next time.
 
-Two things to know:
+### Text layers
 
-- figma-sync draws text with a font set on each layer, not with the `text` style, so changing the
-  font updates the styles (and whatever uses them) but not that text.
-- /create's "Default" chart colors are shadcn's (orange, teal, …), which its preview shows. The
-  file's chart variables start as `chart.rs`'s blue 300 to 800, so applying the default changes them.
+figma-sync sets the font on each text layer rather than using the `text` style, so Apply also
+changes the font on those layers. Unless the font is Geist and was Geist, it goes through every
+page (loading each), so text a later figma-sync run draws in Geist is caught too, and moves each text layer, or range of one, that is in the previous body font (Geist, or the font
+applied last) to the new one:
+
+- each range keeps its weight (Regular, Medium, SemiBold, Bold), or gets the nearest weight the new
+  family has;
+- Geist Mono, the mono style's font, other families, and ranges that use a text style are left as
+  they are;
+- the Geist weights are remembered on the layer, so going back to Geist restores them exactly;
+- fonts are loaded once per page, and layers in other families are skipped without reading their
+  ranges.
+
+The result line gives the number of layers ("text layers: 812 → Inter"). "Create collections" in
+a file that isn't a hyuskui file doesn't touch that file's text. A Geist Mono body font can't be told
+apart from figma-sync's mono text, so it isn't moved back.
 
 ## Light and dark
 
@@ -89,6 +101,7 @@ colors and says so.
 
 - `src/settings.js`: settings, Export and Import. In both `code.js` and `ui.html`.
 - `src/theme.js`: Apply and "Create collections".
+- `src/text.js`: the font on text layers.
 - `src/mode.js`: Light and dark.
 - `src/main.js`: the messages between the panel and the plugin.
 - `src/ui.html`: the panel.
@@ -101,6 +114,10 @@ installed, on a changed frozen paint, and on any node created or anything remove
 - a preset's every theme color, chart color, tint, radius and text style against `create.ts` itself
   (not the table in `code.js`), then all 162 base × theme pairs;
 - that a second Apply writes nothing;
+- that /create's Default leaves a figma-sync file's theme and chart colors as they are;
+- that body text (single, mixed and inside an instance) moves to a new font with the nearest
+  weights while mono, other and styled text stay, that a second Apply sets no font, and that going
+  back to Geist (from Figtree via Inter, and from JetBrains Mono) restores every layer;
 - that a frame with fills, strokes, a gradient, shadows, two-color text, an instance and a main
   component goes light → dark → light and gets the same bindings back;
 - that what Export writes imports to the same settings, and that its link is the one /create makes
